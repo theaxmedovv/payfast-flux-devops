@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\Api\V1\BookController;
 use App\Http\Controllers\Api\V1\FallbackController;
+use App\Http\Controllers\Api\V1\MemberController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -8,9 +10,23 @@ use Illuminate\Support\Facades\Route;
 | va daqiqasiga cheklangan (throttle: AppServiceProvider'dagi "api" limiti).
 */
 
+// URL'dagi ID faqat butun son (bigint chegarasida); aks holda 404.
+Route::pattern('book', '[0-9]{1,18}');
+Route::pattern('member', '[0-9]{1,18}');
+
 Route::middleware(['auth.token', 'throttle:api'])->group(function () {
 
-    // Boshqa marshrutlar shu yerga qo'shiladi.
+    Route::get('books', [BookController::class, 'index']);
+    Route::post('books', [BookController::class, 'store']);
+    Route::get('books/{book}', [BookController::class, 'show']);
+    Route::patch('books/{book}', [BookController::class, 'update']);
+    Route::delete('books/{book}', [BookController::class, 'destroy']);
+
+    Route::get('members', [MemberController::class, 'index']);
+    Route::post('members', [MemberController::class, 'store']);
+    Route::get('members/{member}', [MemberController::class, 'show']);
+    Route::patch('members/{member}', [MemberController::class, 'update']);
+    Route::delete('members/{member}', [MemberController::class, 'destroy']);
 
     // Tokensiz so'rov mavjud bo'lmagan manzilda ham 401 oladi; tokenli bo'lsa 404.
     Route::any('{any}', FallbackController::class)->where('any', '.*');
