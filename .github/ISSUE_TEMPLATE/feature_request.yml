@@ -1,0 +1,26 @@
+name: Yangi funksiya yoki vazifa
+description: Reja bo'yicha ish yoki yangi talab
+title: "[Feature] "
+labels: ["type:feature"]
+body:
+  - type: input
+    id: requirement
+    attributes:
+      label: Talab ID
+      description: FR-, BR- yoki NFR- raqami
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Tavsif
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Qabul mezonlari
+      description: Har bir qator tekshiriladigan shart bo'lsin
+      placeholder: "- [ ] ..."
+    validations:
+      required: true
