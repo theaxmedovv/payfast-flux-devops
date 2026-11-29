@@ -36,8 +36,12 @@ class BookController extends Controller
 
             $query->where(function ($where) use ($term, $isbnTerm) {
                 $where->where('title', 'ilike', "%{$term}%")
-                    ->orWhere('author', 'ilike', "%{$term}%")
-                    ->orWhere('isbn', 'ilike', "%{$isbnTerm}%");
+                    ->orWhere('author', 'ilike', "%{$term}%");
+
+                // Faqat chiziqcha yoki bo'shliq so'ralsa ISBN sharti hamma kitobga mos kelib qolmasin.
+                if ($isbnTerm !== '') {
+                    $where->orWhere('isbn', 'ilike', "%{$isbnTerm}%");
+                }
             });
         }
 
