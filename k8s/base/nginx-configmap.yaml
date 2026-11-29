@@ -1,0 +1,25 @@
+# docker/nginx/default.conf.template bilan bir xil; pod ichida PHP-FPM 127.0.0.1 da (PHP_FPM_HOST).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: library-nginx
+  namespace: library
+data:
+  default.conf.template: |
+    server {
+        listen 80;
+        server_name _;
+
+        client_max_body_size 1m;
+        server_tokens off;
+
+        location / {
+            include fastcgi_params;
+            # Kod nginx'da yo'q, shuning uchun fayl mavjudligi (try_files) tekshirilmaydi.
+            fastcgi_param SCRIPT_FILENAME /var/www/html/public/index.php;
+            fastcgi_param SCRIPT_NAME /index.php;
+            fastcgi_param DOCUMENT_ROOT /var/www/html/public;
+            fastcgi_pass ${PHP_FPM_HOST}:9000;
+            fastcgi_read_timeout 30s;
+        }
+    }

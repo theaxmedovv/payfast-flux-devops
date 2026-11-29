@@ -1,0 +1,47 @@
+# Migratsiya ilovadan alohida, bir marta bajariladi (D-18). Baza hali tayyor bo'lmasa Job qayta urinadi.
+# Job o'zgarmas resurs: yangi versiyada eski Job o'chirilib, qayta qo'llanadi (docs/OPERATIONS.md).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: library-migrate
+  namespace: library
+  labels:
+    app.kubernetes.io/name: library-migrate
+spec:
+  backoffLimit: 6
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: library-migrate
+    spec:
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 82
+        runAsGroup: 82
+        fsGroup: 82
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: migrate
+          image: flux-library:local
+          command: ["php", "artisan", "migrate", "--force"]
+          envFrom:
+            - configMapRef: { name: library-config }
+            - secretRef: { name: library-secrets }
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { cpu: 500m, memory: 256Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - { name: storage, mountPath: /var/www/html/storage }
+            - { name: bootstrap-cache, mountPath: /var/www/html/bootstrap/cache }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - { name: storage, emptyDir: {} }
+        - { name: bootstrap-cache, emptyDir: {} }
+        - { name: tmp, emptyDir: {} }
