@@ -1,0 +1,11 @@
+title = "payfast-flux-devops gitleaks"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Faqat placeholder qiymatli namuna fayllar"
+paths = [
+  '''(^|/)\.env\.example$''',
+  '''k8s/base/secret\.example\.yaml$''',
+]

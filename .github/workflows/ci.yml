@@ -1,0 +1,134 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# Bir branch'dagi eski run'lar yangisi chiqqanda bekor qilinadi.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # 1. Butun git tarixida sir qidiriladi. gitleaks Action'i emas, rasmiy Docker image (CLI) ishlatiladi:
+  # Action organization repolarida litsenziya kaliti talab qiladi, CLI talab qilmaydi.
+  secret-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: gitleaks (butun tarix)
+        run: |
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.24.3 \
+            detect --source /repo --config /repo/.gitleaks.toml --redact --verbose
+
+  # 2. Lint va testlar haqiqiy PostgreSQL 16 bilan.
+  test:
+    needs: secret-scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          # CI bazasi vaqtinchalik va tashqariga ochilmaydi, shuning uchun parolsiz (trust).
+          # Workflow ichida parol yozilmaydi.
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: library_test
+          POSTGRES_USER: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d library_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: "5432"
+      DB_DATABASE: library_test
+      DB_USERNAME: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: pdo_pgsql, mbstring, intl
+          coverage: none
+      - name: Composer kesh
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+      - run: composer validate --strict
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - name: APP_KEY (har run uchun tasodifiy)
+        run: echo "APP_KEY=base64:$(openssl rand -base64 32)" >> "$GITHUB_ENV"
+      - name: Pint
+        run: vendor/bin/pint --test
+      - name: Testlar
+        run: php artisan test --log-junit junit.xml
+      - name: JUnit hisoboti
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit
+          path: junit.xml
+          if-no-files-found: warn
+
+  # 3. Image build. main'ga push bo'lganda GHCR'ga :<sha> tegi bilan yuklanadi.
+  docker-build:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Image nomi (kichik harflarda)
+        run: |
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+      - uses: docker/setup-buildx-action@v3
+      - name: Build (production)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: production
+          tags: ${{ env.IMAGE }}:${{ github.sha }}
+          outputs: type=docker,dest=${{ runner.temp }}/image.tar
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Image tekshiruvi (root emas, .env yo'q)
+        run: |
+          docker load --input "$RUNNER_TEMP/image.tar"
+          user="$(docker run --rm --entrypoint id "$IMAGE:$GITHUB_SHA" -u)"
+          echo "foydalanuvchi uid=$user"
+          test "$user" != "0"
+          docker run --rm --entrypoint sh "$IMAGE:$GITHUB_SHA" -c 'test ! -e .env && test ! -d tests'
+      - name: Image artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: image
+          path: ${{ runner.temp }}/image.tar
+          retention-days: 3
+      - name: GHCR'ga kirish (faqat main'ga push)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: GHCR'ga yuklash (faqat main'ga push)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: docker push "$IMAGE:$GITHUB_SHA"

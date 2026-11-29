@@ -1,5 +1,7 @@
 # Flux Library API
 
+![CI](https://github.com/theaxmedovv/payfast-flux-devops/actions/workflows/ci.yml/badge.svg?branch=main)
+
 Kutubxona REST API'si: kitoblar, a'zolar, kitob berish va qaytarish, kechikish jarimasi. Laravel (PHP 8.3), PostgreSQL 16, Nginx + PHP-FPM, Docker Compose. Jamoa: Flux (PDP University, Unit 4 DevOps).
 
 ## Tezkor ishga tushirish
@@ -136,3 +138,15 @@ make test
 ```
 
 `make test` PostgreSQL'dagi alohida `library_test` bazasida 20 ta testni ishga tushiradi (T01-T20). Lokal (Docker'siz) ishga tushirish uchun PHP 8.3 + `pdo_pgsql` va PostgreSQL kerak: `composer install && php artisan test`, `DB_HOST`, `DB_USERNAME`, `DB_PASSWORD` env orqali beriladi.
+
+## CI
+
+`.github/workflows/ci.yml` har PR'da va `main` ga push'da ishlaydi. Joblar ketma-ket:
+
+| Job | Nima qiladi |
+|---|---|
+| `secret-scan` | `gitleaks` (rasmiy Docker image) butun git tarixini tekshiradi; sozlama `.gitleaks.toml` |
+| `test` | PostgreSQL 16 service, `composer validate`, `pint --test`, `php artisan test`, `junit.xml` artifact |
+| `docker-build` | Production image build, root emasligi va `.env` yo'qligi tekshiriladi; `main` ga push bo'lsa `ghcr.io/<repo>:<sha>` ga yuklanadi |
+
+Mahalliy tekshiruv: `docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.24.3 detect --source /repo --config /repo/.gitleaks.toml --redact`.
