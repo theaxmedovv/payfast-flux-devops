@@ -153,7 +153,7 @@ Manifestlar `k8s/base` da (namespace `library`), overlay'lar `k8s/overlays/local
 
 | Resurs | Vazifa |
 |---|---|
-| `Deployment library-app` | 3 replika, har podda `nginx` va `php-fpm`; rolling update (`maxUnavailable: 0`), readiness `/health`, liveness `/health/live`, `preStop` 5 soniya |
+| `Deployment library-app` | 3 replika, har podda `nginx` va `php-fpm`; rolling update (`maxUnavailable: 0`), readiness `/health`, liveness `/health/live` (nginx o'zi javoblaydi), `preStop` nginx 5 s va php-fpm 8 s |
 | `StatefulSet library-db` | PostgreSQL 16, 1Gi PVC, headless Service `library-db` |
 | `Job library-migrate` | `php artisan migrate --force`, baza tayyor bo'lmasa qayta urinadi (`backoffLimit: 6`) |
 | `PodDisruptionBudget` | kamida 2 ta pod |

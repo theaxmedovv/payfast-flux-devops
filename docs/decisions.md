@@ -51,6 +51,7 @@ Oqibatlar: ...
 | D-35 | CI bazasi parolsiz (trust) | Qabul qilingan |
 | D-36 | Image'da kod faqat o'qiladi | Qabul qilingan |
 | D-37 | Seed faqat bo'sh bazaga | Qabul qilingan |
+| D-38 | Liveness nginx'da va DNS timeout'i qisqa | Qabul qilingan |
 
 ---
 
@@ -204,7 +205,7 @@ Sana: 2026-11-29 · Holat: Qabul qilingan · Muallif: Muhammadjon
 Kontekst: baza tushganda podlar bekorga qayta ishga tushmasligi kerak.
 Qaror: readiness `/health` (bazani tekshiradi), liveness `/health/live` (faqat jarayon).
 Muqobillar: ikkalasi ham `/health`.
-Oqibatlar: kind'da `library-db-0` o'chirilganda `/health` 503, `/health/live` 200 qaytdi va app podlari restart bo'lmadi (PR-07 tekshiruvi). E3 sinovi shuni rasmiy takrorlaydi.
+Oqibatlar: kind'da `library-db-0` o'chirilganda `/health` 503, `/health/live` 200 qaytdi va app podlari restart bo'lmadi (PR-07 tekshiruvi). E3 sinovi shuni rasmiy takrorlaydi. Yangilanish (PR-11): liveness endi nginx'ning o'zida javoblanadi, qarang D-38.
 
 ## D-20 — Baza StatefulSet + PVC
 Sana: 2026-11-29 · Holat: Qabul qilingan · Muallif: Muhammadjon
@@ -253,6 +254,7 @@ Kontekst: pod o'chayotganda Service endpoint'lardan chiqib ulgurmasa so'rovlar u
 Qaror: Nginx konteynerida `preStop: sleep 5`, `terminationGracePeriodSeconds: 30`, `maxUnavailable: 0`.
 Muqobillar: preStop'siz.
 Oqibatlar: E1 sinovi rolling update paytida xatolarni o'lchaydi (`docs/experiments.md`).
+Yangilanish (PR-11): E1/E2 da php-fpm'da preStop yo'qligi 502 berdi (B-04); php-fpm konteynerida ham `preStop: sleep 8` qo'shildi, qarang D-38.
 
 ## D-26 — Jamoa 3 faol a'zo
 Sana: 2026-11-29 · Holat: Qabul qilingan · Muallif: Maxmudjon
@@ -349,3 +351,11 @@ Kontekst: `make seed` to'ldirilgan bazada email takrorlanib butun tranzaksiya or
 Qaror: baza bo'sh bo'lmasa seeder ogohlantirish chiqarib o'tkazib yuboradi (`make reset` tavsiya qilinadi).
 Muqobillar: har yozuvni `updateOrCreate` qilish.
 Oqibatlar: mavjud ma'lumotga tegilmaydi; demo ma'lumot faqat toza bazada.
+
+## D-38 — Liveness nginx'da va DNS timeout'i qisqa
+Sana: 2026-11-29 · Holat: Qabul qilingan · Muallif: Muhammadjon
+
+Kontekst: E3 sinovida baza o'chiq bo'lganda nomni hal qilish ~8 s olib, PHP-FPM workerlarini band qildi va PHP orqali javob beradigan `/health/live` 11-12 s ga cho'zildi (probe `timeoutSeconds: 3`). E1/E2 da esa pod o'chirilganda php-fpm nginx'dan oldin to'xtab, 502 chiqdi (`docs/bugs.md`, B-04 va B-05).
+Qaror: nginx `/health/live` ni o'zi javoblaydi (`location = /health/live`, PHP-FPM ga bormaydi); Compose `app` servisida `dns_opt: [timeout:1, attempts:1]`, Kubernetes pod'ida `dnsConfig.options` (timeout 1, attempts 1); php-fpm konteynerida ham `preStop: sleep 8` (nginx'nikidan uzoq). PHP'dagi `/health/live` marshruti qoladi (ilova alohida ishga tushirilganda ham javob beradi).
+Muqobillar: faqat DNS opsiyalari; FPM workerlar sonini oshirish (muammoni yashiradi, tuzatmaydi); `/health` ni ham nginx'da keshlash.
+Oqibatlar: baza o'chiq bo'lganda `/health/live` 0,003 s da javob beradi. Kamchilik: nginx liveness php-fpm holatini ko'rsatmaydi, shuning uchun php-fpm uchun alohida TCP 9000 liveness bor (o'zgarmagan). Baza o'chiq bo'lganda `/health` va API 503 ni baribir ~4 s da qaytaradi; qolgan 4 s sababi ajratilmagan. Regressiya: `scripts/check-config.sh` CI `test` job'ida.

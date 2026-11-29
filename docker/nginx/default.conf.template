@@ -7,6 +7,12 @@ server {
     client_max_body_size 1m;
     server_tokens off;
 
+    # Liveness PHP-FPM va bazaga tegmaydi: baza tushganda ham, FPM workerlari band bo'lganda ham darhol javob beradi (D-38).
+    location = /health/live {
+        default_type application/json;
+        return 200 '{"status":"ok"}';
+    }
+
     location / {
         include fastcgi_params;
         # Kod nginx'da yo'q, shuning uchun fayl mavjudligi (try_files) tekshirilmaydi.

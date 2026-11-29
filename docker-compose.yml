@@ -29,6 +29,8 @@ services:
     build: { context: ., target: production }
     image: flux-library:local
     env_file: .env
+    # O'chiq db nomini hal qilish bu muhitda taxminan 8 s oladi; qisqa timeout 503 ni tez qaytaradi (D-38, B-05).
+    dns_opt: ["timeout:1", "attempts:1"]
     depends_on:
       migrate: { condition: service_completed_successfully }
     networks: [frontend, backend]
