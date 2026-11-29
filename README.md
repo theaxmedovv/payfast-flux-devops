@@ -178,3 +178,20 @@ kubectl kustomize k8s/overlays/ci | kubeconform -strict -summary -ignore-missing
 `release.yml` `v*.*.*` tegi push qilinganda image'ni `ghcr.io/<repo>:<versiya>` ga yuklaydi va GitHub Release yaratadi.
 
 Mahalliy tekshiruv: `docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.24.3 detect --source /repo --config /repo/.gitleaks.toml --redact`.
+
+## Hujjatlar
+
+| Fayl | Mazmuni |
+|---|---|
+| [OPERATIONS.md](OPERATIONS.md) | Ishlatish qo'llanmasi: ishga tushirish, loglar, scaling, rollout undo, backup va restore, sirni almashtirish, hodisalar |
+| [SECURITY.md](SECURITY.md) | Zaiflik haqida xabar berish, sirlar siyosati, ma'lum cheklovlar |
+| [CHANGELOG.md](CHANGELOG.md) | Versiyalar bo'yicha o'zgarishlar |
+| [docs/report.md](docs/report.md) | Yakuniy hisobot va auditor checklist |
+| [docs/decisions.md](docs/decisions.md) | Arxitektura qarorlari (D-01..D-38) |
+| [docs/experiments.md](docs/experiments.md) | E1-E6 sinov natijalari |
+| [docs/bugs.md](docs/bugs.md) | Bug jurnali |
+| [docs/devops.md](docs/devops.md) | Konveyer, deploy, kuzatuv |
+| [docs/team-charter.md](docs/team-charter.md), [docs/access.md](docs/access.md), [docs/meetings.md](docs/meetings.md) | Jamoa, kirish huquqlari, uchrashuvlar |
+| [docs/review-checklist.md](docs/review-checklist.md) | Review checklist |
+
+Compose va kind bir mashinada ishlashi uchun `.env` ga `NGINX_PORT=18080` yozing (kind 8080 ni band qiladi). nginx sozlama shabloni o'zgarganda: `docker compose up -d --force-recreate nginx`.
