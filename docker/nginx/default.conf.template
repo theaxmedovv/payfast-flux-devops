@@ -1,0 +1,19 @@
+# Nginx konteynerida ilova kodi yo'q: hamma so'rov PHP-FPM dagi index.php ga uzatiladi.
+# Compose'da PHP_FPM_HOST=app, Kubernetes'da 127.0.0.1 (D-29).
+server {
+    listen 80;
+    server_name _;
+
+    client_max_body_size 1m;
+    server_tokens off;
+
+    location / {
+        include fastcgi_params;
+        # Kod nginx'da yo'q, shuning uchun fayl mavjudligi (try_files) tekshirilmaydi.
+        fastcgi_param SCRIPT_FILENAME /var/www/html/public/index.php;
+        fastcgi_param SCRIPT_NAME /index.php;
+        fastcgi_param DOCUMENT_ROOT /var/www/html/public;
+        fastcgi_pass ${PHP_FPM_HOST}:9000;
+        fastcgi_read_timeout 30s;
+    }
+}
