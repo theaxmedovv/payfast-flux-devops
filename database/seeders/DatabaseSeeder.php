@@ -18,6 +18,13 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        // Mavjud ma'lumotga tegmaydi: demo ma'lumot faqat bo'sh bazaga yuklanadi.
+        if (Book::query()->exists() || Member::query()->exists()) {
+            $this->command?->warn('Baza bo\'sh emas, demo ma\'lumot yuklanmadi. Tozalash: make reset');
+
+            return;
+        }
+
         DB::transaction(function () {
             $books = $this->books();
             $members = $this->members();
