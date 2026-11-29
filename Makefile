@@ -1,11 +1,15 @@
 SHELL := /bin/sh
 COMPOSE ?= docker compose
 HEALTH_URL ?= http://localhost:8080/health
+KIND_CLUSTER ?= flux
+KIND_HEALTH_URL ?= http://localhost:8080/health
+# kind'ni konteynerdan ishlatganda: KIND_EXPORT_FLAGS=--internal
+KIND_EXPORT_FLAGS ?=
 
-.PHONY: help up env test seed logs down reset kind-up
+.PHONY: help up env test seed logs down reset kind-up kind-down
 
 help:
-	@echo "Buyruqlar: up, env, test, seed, logs, down, reset, kind-up"
+	@echo "Buyruqlar: up, env, test, seed, logs, down, reset, kind-up, kind-down"
 
 # .env bo'lmasa .env.example dan yasaydi va sirlarni openssl rand bilan to'ldiradi; mavjud .env ga tegmaydi.
 env:
@@ -57,6 +61,29 @@ reset:
 		echo "Bekor qilindi"; \
 	fi
 
+# kind klasterini yaratadi, image'ni yuklaydi, tasodifiy sirlar bilan Secret yaratadi va deploy qiladi.
 kind-up:
-	@echo "kind-up Kubernetes bosqichida (PR-07) qo'shiladi"
-	@exit 1
+	@kind get clusters 2>/dev/null | grep -qx "$(KIND_CLUSTER)" || kind create cluster --name $(KIND_CLUSTER) --config k8s/kind-config.yaml
+	kind export kubeconfig --name $(KIND_CLUSTER) $(KIND_EXPORT_FLAGS)
+	docker build --target production -t flux-library:local .
+	kind load docker-image flux-library:local --name $(KIND_CLUSTER)
+	kubectl apply -f k8s/base/namespace.yaml
+	@kubectl -n library get secret library-secrets >/dev/null 2>&1 || kubectl -n library create secret generic library-secrets \
+		--from-literal=DB_USERNAME=library \
+		--from-literal=DB_PASSWORD="$$(openssl rand -hex 16)" \
+		--from-literal=APP_KEY="base64:$$(openssl rand -base64 32)" \
+		--from-literal=API_TOKEN="$$(openssl rand -hex 24)"
+	kubectl apply -k k8s/overlays/local
+	kubectl -n library wait --for=condition=complete job/library-migrate --timeout=180s
+	kubectl -n library rollout status deployment/library-app --timeout=180s
+	@i=0; \
+	until curl -fsS $(KIND_HEALTH_URL) >/dev/null 2>&1; do \
+		i=$$((i+1)); \
+		if [ $$i -ge 30 ]; then echo "Vaqt tugadi: $(KIND_HEALTH_URL) javob bermadi"; exit 1; fi; \
+		sleep 2; \
+	done; \
+	echo "Tayyor: $(KIND_HEALTH_URL)"; \
+	curl -fsS $(KIND_HEALTH_URL); echo
+
+kind-down:
+	kind delete cluster --name $(KIND_CLUSTER)
