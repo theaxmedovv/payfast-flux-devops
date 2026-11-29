@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Exceptions\BusinessRuleException;
 use Illuminate\Database\DetectsLostConnections;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
 use PDOException;
@@ -57,6 +58,23 @@ final class ApiError
 
         if (self::isConnectionFailure($e)) {
             return self::json('DB_UNAVAILABLE', 'Baza vaqtincha ishlamayapti', 503);
+        }
+
+        if ($e instanceof QueryException) {
+            // So'nggi himoya chizig'i: tekshiruvdan keyin ham baza cheklovi buzilsa (parallel so'rovlar).
+            $sqlState = (string) $e->getCode();
+
+            if ($sqlState === '23505' && str_contains($e->getMessage(), 'books_isbn_unique')) {
+                return self::json('VALIDATION_ERROR', "Ma'lumotlar noto'g'ri", 422, ['isbn' => ['ISBN allaqachon mavjud']]);
+            }
+
+            if ($sqlState === '23505' && str_contains($e->getMessage(), 'members_email_unique')) {
+                return self::json('VALIDATION_ERROR', "Ma'lumotlar noto'g'ri", 422, ['email' => ['Email allaqachon mavjud']]);
+            }
+
+            if (in_array($sqlState, ['23503', '23505', '23514'], true)) {
+                return self::json('CONFLICT', "Amal ma'lumotlar bazasi cheklovi tufayli bajarilmadi", 409);
+            }
         }
 
         if ($e instanceof HttpExceptionInterface) {
