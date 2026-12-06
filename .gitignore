@@ -28,3 +28,6 @@ junit.xml
 /.fleet
 .DS_Store
 Thumbs.db
+
+# pg_dump zaxira nusxalari (OPERATIONS.md)
+*.sql
