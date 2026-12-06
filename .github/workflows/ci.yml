@@ -6,10 +6,10 @@ on:
   push:
     branches: [main]
 
-# Bir branch'dagi eski run'lar yangisi chiqqanda bekor qilinadi.
+# Pull request'larda eski run'lar yangisi chiqqanda bekor qilinadi; main'dagi run'lar oxirigacha ishlaydi (D-40).
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
