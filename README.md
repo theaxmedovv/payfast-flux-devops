@@ -139,6 +139,31 @@ make test
 
 `make test` PostgreSQL'dagi alohida `library_test` bazasida 20 ta testni ishga tushiradi (T01-T20). Lokal (Docker'siz) ishga tushirish uchun PHP 8.3 + `pdo_pgsql` va PostgreSQL kerak: `composer install && php artisan test`, `DB_HOST`, `DB_USERNAME`, `DB_PASSWORD` env orqali beriladi.
 
+## Kubernetes (kind)
+
+Talab: Docker, `kind`, `kubectl`, `make`, `openssl`.
+
+```bash
+make kind-up      # klaster, image, tasodifiy sirli Secret, deploy, /health tekshiruvi
+curl http://localhost:8080/health
+make kind-down    # klasterni o'chirish
+```
+
+Manifestlar `k8s/base` da (namespace `library`), overlay'lar `k8s/overlays/local` (NodePort 30080, kind orqali `localhost:8080`) va `k8s/overlays/ci`.
+
+| Resurs | Vazifa |
+|---|---|
+| `Deployment library-app` | 3 replika, har podda `nginx` va `php-fpm`; rolling update (`maxUnavailable: 0`), readiness `/health`, liveness `/health/live`, `preStop` 5 soniya |
+| `StatefulSet library-db` | PostgreSQL 16, 1Gi PVC, headless Service `library-db` |
+| `Job library-migrate` | `php artisan migrate --force`, baza tayyor bo'lmasa qayta urinadi (`backoffLimit: 6`) |
+| `PodDisruptionBudget` | kamida 2 ta pod |
+
+`k8s/base/secret.example.yaml` faqat namuna: u `kustomization.yaml` ga kirmaydi. Haqiqiy Secret `make kind-up` ichida `openssl rand` bilan yaratiladi. Manifestlarni tekshirish:
+
+```bash
+kubectl kustomize k8s/overlays/ci | kubeconform -strict -summary -ignore-missing-schemas -
+```
+
 ## CI
 
 `.github/workflows/ci.yml` har PR'da va `main` ga push'da ishlaydi. Joblar ketma-ket:
@@ -148,5 +173,8 @@ make test
 | `secret-scan` | `gitleaks` (rasmiy Docker image) butun git tarixini tekshiradi; sozlama `.gitleaks.toml` |
 | `test` | PostgreSQL 16 service, `composer validate`, `pint --test`, `php artisan test`, `junit.xml` artifact |
 | `docker-build` | Production image build, root emasligi va `.env` yo'qligi tekshiriladi; `main` ga push bo'lsa `ghcr.io/<repo>:<sha>` ga yuklanadi |
+| `k8s-kind` | `kubeconform` bilan manifest sxemasi, kind klasterida deploy, 3 replika Ready, `/health` va kitob yaratish smoke testi |
+
+`release.yml` `v*.*.*` tegi push qilinganda image'ni `ghcr.io/<repo>:<versiya>` ga yuklaydi va GitHub Release yaratadi.
 
 Mahalliy tekshiruv: `docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.24.3 detect --source /repo --config /repo/.gitleaks.toml --redact`.

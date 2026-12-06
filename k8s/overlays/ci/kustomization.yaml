@@ -1,0 +1,9 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+# CI bu tegni ishlayotgan commit SHA ga almashtiradi (ci-<sha>).
+images:
+  - name: flux-library
+    newName: flux-library
+    newTag: ci-local

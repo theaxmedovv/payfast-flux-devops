@@ -132,3 +132,62 @@ jobs:
       - name: GHCR'ga yuklash (faqat main'ga push)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: docker push "$IMAGE:$GITHUB_SHA"
+
+  # 4. Manifest sxemasi va kind klasterida haqiqiy deploy bilan smoke test.
+  k8s-kind:
+    needs: docker-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: image
+          path: ${{ runner.temp }}
+      - name: Image'ni yuklash va ci-<sha> tegi
+        run: |
+          docker load --input "$RUNNER_TEMP/image.tar"
+          docker tag "ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_SHA" "flux-library:ci-$GITHUB_SHA"
+      - name: Overlay'dagi tegni ci-<sha> ga almashtirish
+        run: |
+          sed -i "s|newTag: .*|newTag: ci-${GITHUB_SHA}|" k8s/overlays/ci/kustomization.yaml
+      - name: Manifest sxemasi (kubeconform)
+        run: |
+          kubectl kustomize k8s/overlays/ci \
+            | docker run --rm -i ghcr.io/yannh/kubeconform:v0.6.7 -strict -summary -ignore-missing-schemas -
+      - uses: helm/kind-action@v1
+        with:
+          cluster_name: flux
+      - name: Image'ni klasterga yuklash
+        run: kind load docker-image "flux-library:ci-$GITHUB_SHA" --name flux
+      - name: Namespace va tasodifiy sirlar (repoda Secret fayli yo'q)
+        run: |
+          kubectl apply -f k8s/base/namespace.yaml
+          kubectl -n library create secret generic library-secrets \
+            --from-literal=DB_USERNAME=library \
+            --from-literal=DB_PASSWORD="$(openssl rand -hex 16)" \
+            --from-literal=APP_KEY="base64:$(openssl rand -base64 32)" \
+            --from-literal=API_TOKEN="$(openssl rand -hex 24)"
+      - name: Deploy
+        run: kubectl apply -k k8s/overlays/ci
+      - name: Migratsiya va rollout
+        run: |
+          kubectl -n library wait --for=condition=complete job/library-migrate --timeout=180s
+          kubectl -n library rollout status deployment/library-app --timeout=180s
+          test "$(kubectl -n library get deployment library-app -o jsonpath='{.status.readyReplicas}')" = "3"
+      - name: Smoke test (/health va kitob yaratish)
+        run: |
+          kubectl -n library port-forward svc/library-app 8080:80 &
+          sleep 3
+          curl -fsS http://localhost:8080/health
+          token="$(kubectl -n library get secret library-secrets -o jsonpath='{.data.API_TOKEN}' | base64 -d)"
+          curl -fsS -X POST http://localhost:8080/api/v1/books \
+            -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
+            -d '{"isbn":"978-0-13-235088-4","title":"Clean Code","author":"Robert C. Martin","published_year":2008,"total_copies":2}'
+      - name: Diagnostika (yiqilganda)
+        if: failure()
+        run: |
+          kubectl get pods -A
+          kubectl -n library describe pods
+          kubectl -n library logs -l app.kubernetes.io/name=library-app --all-containers --tail=100 || true
+          kubectl -n library logs job/library-migrate --tail=100 || true
