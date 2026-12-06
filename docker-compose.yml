@@ -37,7 +37,7 @@ services:
   nginx:
     image: nginx:stable-alpine
     ports:
-      - "8080:80"
+      - "${NGINX_PORT:-8080}:80"
     environment:
       PHP_FPM_HOST: app
       NGINX_ENVSUBST_FILTER: "^PHP_"
