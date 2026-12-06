@@ -11,23 +11,23 @@ Repo: `theaxmedovv/payfast-flux-devops` (shaxsiy repo, public).
 | Muhammadjon Axmedov | `theaxmedovv` | Egasi (admin) | Repo egasi, ruleset va sozlamalarni o'zgartira oladi |
 | Mirzohid Maxsudaliyev | `maxsudalieev` | Collaborator (write) | Branch'ga push, PR ochish |
 | Maxmudjon Axmedov | `Mahmud5588` | Collaborator (write) | Branch'ga push, PR ochish |
-| O'qituvchi | `MuhammadjonX` | Collaborator | Kerakli rol o'qituvchidan so'raladi (odatda read yoki write) |
+| Qo'shimcha collaborator | `MuhammadjonX` | Collaborator (write) | O'qituvchi ekani hujjatda tasdiqlanmagan; o'qituvchi bo'lsa shu qatorni yangilang |
 
-Tekshirilmagan: bu jadval reja bo'yicha yozilgan. Haqiqiy collaborator ro'yxatini API tasdiqlaydi:
+Tekshirilgan (2026-12-06): jadval API natijasiga mos. Buyruq:
 
 ```bash
 gh api repos/theaxmedovv/payfast-flux-devops/collaborators --jq '.[] | {login, role_name}'
 ```
 
-Shu hujjat yozilganda bu buyruq bajarilmadi: mashinada `gh` o'rnatilmagan, token'siz so'rov esa GitHub'dan `401` qaytardi (collaborator ro'yxati faqat repo huquqi bor akkaunt uchun ochiq). Buyruq natijasi va "Collaborators" sahifasi skrinshoti (`docs/img/collaborators.png`) PR-09 merge'idan keyin qo'shiladi.
+Natija: `theaxmedovv` admin; `maxsudalieev`, `Mahmud5588`, `MuhammadjonX` write. Skrinshot: `docs/img/collaborators.png`.
 
 ### Shaxsiy repo cheklovi (D-27)
 
 Shaxsiy repoda rollarni ajratib bo'lmaydi: barcha collaborator bir xil yozish huquqiga ega bo'ladi (Organization'da esa Triage, Maintain kabi rollar bor). Bu xavfni quyidagilar kamaytirishi kerak:
 
-- `main` ruleset'i (qo'lda sozlanadi): PR majburiy, 1 approval, majburiy status check'lar (`secret-scan`, `test`, `docker-build`, `k8s-kind`), force push va o'chirish taqiqlangan, bypass ro'yxati bo'sh (adminga ham amal qiladi).
+- `main` ruleset'lari (`main-protect-history`, `main-require-pr`, ikkalasi Active): PR majburiy, 1 approval, majburiy status check'lar (`secret-scan`, `test`, `docker-build`, `k8s-kind`), force push va o'chirish taqiqlangan, bypass ro'yxati bo'sh (adminga ham amal qiladi). Code Owners review talab qilinmaydi (D-39).
 - `.github/CODEOWNERS`: muhim yo'llar uchun review avtomatik so'raladi.
-- Secret scanning va push protection (qo'lda yoqiladi).
+- Secret scanning, push protection, Dependabot alerts va security updates, private vulnerability reporting yoqilgan (API bilan tekshirilgan, 2026-12-06).
 
 ## Sirlar va omborlar
 

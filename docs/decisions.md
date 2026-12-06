@@ -52,6 +52,8 @@ Oqibatlar: ...
 | D-36 | Image'da kod faqat o'qiladi | Qabul qilingan |
 | D-37 | Seed faqat bo'sh bazaga | Qabul qilingan |
 | D-38 | Liveness nginx'da va DNS timeout'i qisqa | Qabul qilingan |
+| D-39 | Ruleset: Code Owners review talab qilinmaydi, bypass yo'q | Qabul qilingan |
+| D-40 | CI bekor qilish faqat PR'larda | Qabul qilingan |
 
 ---
 
@@ -359,3 +361,19 @@ Kontekst: E3 sinovida baza o'chiq bo'lganda nomni hal qilish ~8 s olib, PHP-FPM 
 Qaror: nginx `/health/live` ni o'zi javoblaydi (`location = /health/live`, PHP-FPM ga bormaydi); Compose `app` servisida `dns_opt: [timeout:1, attempts:1]`, Kubernetes pod'ida `dnsConfig.options` (timeout 1, attempts 1); php-fpm konteynerida ham `preStop: sleep 8` (nginx'nikidan uzoq). PHP'dagi `/health/live` marshruti qoladi (ilova alohida ishga tushirilganda ham javob beradi).
 Muqobillar: faqat DNS opsiyalari; FPM workerlar sonini oshirish (muammoni yashiradi, tuzatmaydi); `/health` ni ham nginx'da keshlash.
 Oqibatlar: baza o'chiq bo'lganda `/health/live` 0,003 s da javob beradi. Kamchilik: nginx liveness php-fpm holatini ko'rsatmaydi, shuning uchun php-fpm uchun alohida TCP 9000 liveness bor (o'zgarmagan). Baza o'chiq bo'lganda `/health` va API 503 ni baribir ~4 s da qaytaradi; qolgan 4 s sababi ajratilmagan. Regressiya: `scripts/check-config.sh` CI `test` job'ida.
+
+## D-39 — Ruleset: Code Owners review talab qilinmaydi, bypass yo'q
+Sana: 2026-12-06 · Holat: Qabul qilingan · Muallif: Maxmudjon
+
+Kontekst: `main-require-pr` rulesetida Code Owners review yoqilgan edi; `CODEOWNERS` da hamma fayl bitta odamga berilgani uchun merge to'xtadi (B-06).
+Qaror: Code Owners review talab qilinmaydi; PR, 1 approval va 4 ta majburiy check qoladi; bypass ro'yxati bo'sh (adminga ham amal qiladi).
+Muqobillar: `CODEOWNERS` ni jamoaga bo'lish; Code Owners review qoldirish.
+Oqibatlar: `CODEOWNERS` faqat review so'rash uchun ishlatiladi, majburlamaydi. Shaxsiy repoda rollarni ajratib bo'lmaydi (D-27), shuning uchun approve'ni jamoa a'zolari beradi.
+
+## D-40 — CI bekor qilish faqat PR'larda
+Sana: 2026-12-06 · Holat: Qabul qilingan · Muallif: Mirzohid
+
+Kontekst: `cancel-in-progress: true` tez ketma-ket `main` push'larida oldingi run'ni to'xtatdi (B-07).
+Qaror: `cancel-in-progress` faqat `pull_request` hodisasida; `main` ga push run'lari oxirigacha ishlaydi.
+Muqobillar: concurrency'ni butunlay olib tashlash.
+Oqibatlar: PR'dagi eski run'lar baribir bekor bo'ladi (resurs tejaladi); `main` da har commit uchun to'liq CI va GHCR image chiqadi.

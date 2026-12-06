@@ -171,4 +171,3 @@ Hamma pod readiness'dan chiqsa (masalan baza uzilishi) Service'da endpoint qolma
 | Haqiqiy tiklash ketma-ketligi to'liq sinalmagan | faqat alohida bazaga tiklash tekshirilgan |
 | Rate limit replika bo'yicha | har replikada alohida fayl keshi |
 | Bitta node'li kind | node uzilishi sinalmagan |
-| CI GitHub'da ishlamagan | `docs/devops.md` ga qarang |
