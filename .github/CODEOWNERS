@@ -1,0 +1,17 @@
+# Review avtomatik so'raladi. main himoyasidagi approval'ni muallifdan boshqa a'zo beradi.
+*                       @theaxmedovv
+/app/                   @theaxmedovv
+/database/              @theaxmedovv
+/k8s/                   @theaxmedovv
+/tests/                 @maxsudalieev
+/Dockerfile             @maxsudalieev
+/docker/                @maxsudalieev
+/docker-compose.yml     @maxsudalieev
+/Makefile               @maxsudalieev
+/scripts/               @maxsudalieev
+/.github/workflows/     @maxsudalieev
+/.github/               @Mahmud5588
+/docs/                  @Mahmud5588
+/SECURITY.md            @Mahmud5588
+/OPERATIONS.md          @Mahmud5588
+/CHANGELOG.md           @Mahmud5588
