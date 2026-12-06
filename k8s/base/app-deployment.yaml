@@ -21,6 +21,11 @@ spec:
         app.kubernetes.io/name: library-app
     spec:
       terminationGracePeriodSeconds: 30
+      # O'chiq baza nomini hal qilish uzoq kutmasligi uchun (D-38, B-05).
+      dnsConfig:
+        options:
+          - { name: timeout, value: "1" }
+          - { name: attempts, value: "1" }
       securityContext:
         fsGroup: 82
         seccompProfile:
@@ -67,6 +72,11 @@ spec:
           ports:
             - name: fpm
               containerPort: 9000
+          # Nginx 5 s trafik qabul qilib turadi (yuqoriga qarang); PHP-FPM undan uzoqroq yashashi kerak, aks holda 502 (B-04).
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "8"]
           envFrom:
             - configMapRef: { name: library-config }
             - secretRef: { name: library-secrets }

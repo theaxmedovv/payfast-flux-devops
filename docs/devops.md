@@ -65,7 +65,7 @@ make kind-down
 
 Tuzilma: `k8s/base` (Deployment 3 replika, StatefulSet + PVC, migratsiya Job, PDB `minAvailable: 2`), `k8s/overlays/local` (NodePort 30080, kind 8080 ga ochadi), `k8s/overlays/ci`. Secret repoda yo'q: `k8s/base/secret.example.yaml` faqat namuna va kustomization'ga kiritilmagan.
 
-Probelar: nginx `readiness` `/health` (bazani tekshiradi), `liveness` `/health/live` (bazaga bog'liq emas); php-fpm uchun TCP 9000 liveness. Konteynerlar root emas, ildiz fayl tizimi faqat o'qiladi, yoziladigan joylar `emptyDir`.
+Probelar: nginx `readiness` `/health` (bazani tekshiradi), `liveness` `/health/live` (bazaga bog'liq emas, nginx o'zi javoblaydi, D-38); php-fpm uchun TCP 9000 liveness. Konteynerlar root emas, ildiz fayl tizimi faqat o'qiladi, yoziladigan joylar `emptyDir`.
 
 ## Kuzatuv
 
@@ -79,4 +79,4 @@ cAdvisor Compose'da ishlaydi (`docker compose up`), konteyner CPU/xotira ko'rsat
 | CI GitHub'da ishlatilmagan | push taqiqlangan edi |
 | Tezlik cheklovi replika bo'yicha | har replikaning o'z fayl keshi; umumiy cheklov uchun Redis kerak |
 | Bitta node'li kind | node uzilishi sinalmagan |
-| B-04, B-05 | PR-11 gacha ochiq; qarang `docs/bugs.md` |
+| Baza o'chiq bo'lganda `/health` va API ~4 s da 503 | B-05 qisman tuzatilgan, qolgan 4 s sababi ajratilmagan; `docs/bugs.md` |

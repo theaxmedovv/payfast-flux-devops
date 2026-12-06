@@ -19,9 +19,9 @@ kind va kubectl bu mashinada o'rnatilmagan, ular Docker konteyneri ichida (`kind
 
 | Sinov | Natija | Gipoteza | Topilgan bug |
 |---|---|---|---|
-| E1 scaling | 2 ta run: har birida 1 ta xato (`502`) | Qisman: ko'payishda 0 xato, kamayishda 1 xato | B-04 |
-| E2 rolling update | 571 so'rovdan 10 ta `502` | Rad etildi (0 xato kutilgan edi) | B-04 |
-| E3 baza uzilishi | 503 va restart yo'q: tasdiqlandi; lekin javob sekin, `/health/live` kechikdi | Qisman | B-05 |
+| E1 scaling | 2 ta run: har birida 1 ta xato (`502`); tuzatishdan keyin 0 xato (2 run) | Qisman, tuzatishdan keyin tasdiqlandi | B-04 |
+| E2 rolling update | 571 so'rovdan 10 ta `502`; tuzatishdan keyin 567 da 0 | Rad etildi, tuzatishdan keyin tasdiqlandi | B-04 |
+| E3 baza uzilishi | 503 va restart yo'q: tasdiqlandi; lekin javob sekin, `/health/live` kechikdi | Qisman; tuzatishdan keyin `/health/live` tez, `/health` ~4 s | B-05 |
 | E4 volume | Ma'lumot saqlandi (Compose va Kubernetes) | Tasdiqlandi | yo'q |
 | E5 parallel so'rovlar | Aniq 1 ta `201` va 19 ta `409`; 3 ta `201` va 7 ta `409` (6 ta run) | Tasdiqlandi | yo'q |
 | E6 pod o'ldirish | 0 xato, yangi pod 2,8 s da tayyor | Tasdiqlandi | yo'q |
@@ -127,3 +127,44 @@ Qadamlar: `scripts/e-kind.sh e6` (yuk 40 s, 10-soniyada `kubectl delete pod`).
 
 Natija (1 ta run): jami 328, 2xx 328, xato 0. Pod 10,0 s da o'chirildi, Ready podlar soni 3 ga 12,8 s da qaytdi (2,8 s).
 Xulosa: tasdiqlandi. Eslatma: sinov faqat bir marta o'tkazildi; E1 da kamayish paytida chiqqan 502 bu yerda uchramadi, lekin bu B-04 yo'qligini isbotlamaydi (bitta run).
+
+## Tuzatishdan keyin qayta o'lchash (PR-11)
+
+B-04 va B-05 tuzatilgach (php-fpm `preStop: sleep 8`, nginx'da `/health/live`, DNS `timeout:1 attempts:1`) E1, E2, E3 va E6 o'sha skriptlar va o'sha yuk bilan qayta ishga tushirildi. Muhit o'zgarmagan (bir mashina, kind v0.24.0, Compose). Xom natijalar shu fayldagi jadvallarda.
+
+| Sinov | Oldin | Keyin |
+|---|---|---|
+| E1 scaling, run 1 | 487 so'rov, 1 ta `502` (+30,2 s) | 484 so'rov, 0 xato |
+| E1 scaling, run 2 | 477 so'rov, 1 ta `502` (+30,2 s) | 482 so'rov, 0 xato |
+| E2 rolling update va undo | 571 so'rov, 10 ta `502` | 567 so'rov, 0 xato |
+| E6 pod o'chirish | 328 so'rov, 0 xato, tayyor 2,8 s | 321 so'rov, 0 xato, tayyor 2,8 s |
+| `restartCount` (hamma sinov) | 0 | 0 |
+
+E3 Kubernetes (statefulset 0 replika), shu pod'ga to'g'ridan-to'g'ri:
+
+| O'lchov | Oldin | Keyin |
+|---|---|---|
+| `/health` (503) | 6,6 s | 4,0 s |
+| `/api/v1/books` (503) | 4,6 s | 4,0 s |
+| `/health/live` | 0,005 s | 0,003 s |
+| 8 parallel so'rovdan 3 s keyin `/health/live` | 11,0 s | 0,002 s |
+| Service orqali `/health` 200 gacha (`--replicas=1` dan) | 15,1 s | 16,1 s |
+| Barcha podlar Ready | 18,5 s | 17,3 s |
+| `restartCount` | 0 | 0 |
+
+E3 Compose (db to'xtatilgan):
+
+| O'lchov | Oldin | Keyin |
+|---|---|---|
+| `/health` (503) | taxminan 15,4 s | 4,0 s |
+| `/api/v1/books` (503) | taxminan 15,3 s | 4,0 s |
+| `/health/live` | 200 | 200, 0,003 s (javob `{"status":"ok"}`, nginx'dan) |
+| 8 parallel so'rovdan 3 s keyin `/health/live` | taxminan 12,2 s | 0,004 s |
+| 8 parallel API so'rovi | taxminan 13-29 s | 4,0-8,8 s |
+| `docker compose start db` dan `/health` 200 gacha | 0,7 s | 0,1 s |
+
+Xulosa:
+
+- B-04 yopildi: E1 (2 run) va E2 da 0 xato. Namuna kichik (har sinov 1-2 run), shuning uchun "0 xato" mazkur o'lchovlardagi natija, matematik kafolat emas.
+- B-05 qisman yopildi: `/health/live` parallel yuk ostida ham tez va podlar restart bo'lmaydi (asosiy xavf yo'qoldi). Lekin baza o'chiq bo'lganda `/health` va API baribir ~4 s da 503 qaytaradi. Bu 4 s sababi ajratilmadi (DNS opsiyalari 15 s ni 4 s ga tushirdi, qolganini alohida tekshirish kerak). 8 parallel so'rov 5 ta FPM worker bo'lgani uchun navbatda turadi, shuning uchun oxirgisi 8,8 s.
+- Tiklanish vaqtlari (16,1 s va 0,1 s) shu mashinadagi tabiiy tebranish doirasida; ular tuzatishdan yaxshilanmadi va yomonlashmadi deb da'vo qilinmaydi.
