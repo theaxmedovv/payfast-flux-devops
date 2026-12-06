@@ -42,7 +42,7 @@ PR #53 (`test/fake-secret`, `maxsudalieev`, yopilgan va merge qilinmagan) soxta 
 
 ### Ma'lum muammo: bekor bo'lgan `main` run'lari
 
-`ci.yml` dagi `cancel-in-progress: true` tez ketma-ket `main` push'larida oldingi run'ni to'xtatadi. Dependabot PR'larini ketma-ket merge qilganda #44, #45, #46, #47, #48 uchun `main` run'lari bekor bo'ldi (B-07). Tuzatish: `cancel-in-progress` faqat `pull_request` uchun (D-40).
+`ci.yml` dagi `cancel-in-progress: true` tez ketma-ket `main` push'larida oldingi run'ni to'xtatadi. Dependabot PR'larini ketma-ket merge qilganda #44, #45, #46, #47, #48 uchun `main` run'lari bekor bo'ldi (B-07). Tuzatish: `cancel-in-progress` faqat `pull_request` uchun (D-40), #55 bilan `main`ga kirgan (22899b5). Ketma-ket merge'da bekor qilinmasligi alohida sinalmagan: #55 va #54 uchun `main` run'lari bir-biriga to'g'ri kelmadi, ikkalasi ham yashil tugadi.
 
 ## Branch himoyasi
 
@@ -64,13 +64,15 @@ Skrinshotlar (`docs/img/`):
 | `docs/img/ci-red-pr.png` | yopilgan PR #53 | bor |
 | `docs/img/ci-green.png` | `main` dagi yashil CI | bor |
 | `docs/img/collaborators.png` | collaborator ro'yxati | bor |
-| `docs/img/cadvisor.png` | cAdvisor oynasi (`http://localhost:8081`) | hali qo'shilmagan |
+| `docs/img/cadvisor.png` | cAdvisor, mashina darajasidagi CPU va xotira (`http://localhost:8081/containers/`) | bor |
 
 ![ruleset](img/ruleset.png)
 
 ![qizil CI](img/ci-red.png)
 
 ![yashil CI](img/ci-green.png)
+
+![cAdvisor](img/cadvisor.png)
 
 ## Imidj teglari
 
@@ -96,7 +98,7 @@ Probelar: nginx `readiness` `/health` (bazani tekshiradi), `liveness` `/health/l
 
 ## Kuzatuv
 
-cAdvisor Compose'da ishlaydi (`docker compose up`), konteyner CPU/xotira ko'rsatkichlari uni brauzerda ko'rsatadi. HTTP 200 qaytishi tekshirilgan; skrinshot olinmagan. Kubernetes'da `metrics-server` o'rnatilmagan, shuning uchun `kubectl top` ishlamaydi.
+cAdvisor Compose'da ishlaydi (`docker compose up`), konteyner CPU/xotira ko'rsatkichlari uni brauzerda ko'rsatadi. HTTP 200 qaytishi tekshirilgan. Skrinshotda `/containers/` sahifasi: butun mashina bo'yicha CPU va xotira grafiklari (alohida konteyner sahifasi olinmagan). Kubernetes'da `metrics-server` o'rnatilmagan, shuning uchun `kubectl top` ishlamaydi.
 
 ## Ma'lum cheklovlar
 

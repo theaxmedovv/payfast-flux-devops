@@ -10,7 +10,7 @@ Faqat haqiqatan topilgan xatolar yozilgan. Har yozuv: qanday topildi, sabab, tuz
 | B-04 | Pod o'chirilganda (scale down, rolling update) 502 | E1, E2 | O'rta | Tuzatilgan (PR-11) |
 | B-05 | Baza o'chiq bo'lganda DNS sekinligi sabab javoblar 4-15 s va `/health/live` kechikadi | E3 | Yuqori | Qisman tuzatilgan (PR-11) |
 | B-06 | Ruleset "Require review from Code Owners" merge'ni to'xtatdi | Dependabot PR #47 ni merge qilishda | O'rta | Tuzatilgan (2026-12-06, D-39) |
-| B-07 | `main` push'larida CI run'lari `cancel-in-progress` sabab bekor bo'ldi | Dependabot PR'larini ketma-ket merge qilishda | Past | Tuzatish `ci/14` PR'ida (D-40) |
+| B-07 | `main` push'larida CI run'lari `cancel-in-progress` sabab bekor bo'ldi | Dependabot PR'larini ketma-ket merge qilishda | Past | Tuzatilgan (#55, D-40) |
 
 ## B-01 - Qidiruv `-` belgisi bilan hamma ISBN ni topadi
 
@@ -60,8 +60,9 @@ Faqat haqiqatan topilgan xatolar yozilgan. Har yozuv: qanday topildi, sabab, tuz
 
 - Topilgan: Dependabot PR'larini ketma-ket merge qilganda #47, #44, #45, #46, #48 uchun `main` run'lari `cancelled`.
 - Sabab: `ci.yml` da `cancel-in-progress: true`; yangi push eskisini to'xtatadi. Natijada oraliq holatlar `main` da alohida tekshirilmaydi va GHCR'ga o'sha SHA'lar uchun image chiqmaydi.
-- Tuzatish: `cancel-in-progress: ${{ github.event_name == 'pull_request' }}` (D-40), `ci/14` PR'ida.
-- Holat: PR ochilgach yopiladi.
+- Tuzatish: `cancel-in-progress: ${{ github.event_name == 'pull_request' }}` (D-40), #55 (22899b5).
+- Tekshiruv: tuzatishdan keyingi ikki `main` run'i (#55, #54) yashil tugadi; ular vaqt bo'yicha to'g'ri kelmagani uchun bekor qilinmaslik holati alohida sinalmagan.
+- Holat: yopilgan.
 
 ## Eslatma
 

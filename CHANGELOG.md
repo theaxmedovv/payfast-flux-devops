@@ -6,11 +6,11 @@ Format: Conventional Commits sarlavhalaridan olingan (`git log`). Raqamlar issue
 
 ### Hujjatlar
 
-- **docs**: haqiqiy CI natijalari, ruleset, xavfsizlik sozlamalari va skrinshotlar (`docs/img/`) hisobotga qo'shildi; B-06, B-07 va D-39, D-40 yozildi.
+- **docs**: haqiqiy CI natijalari, ruleset, xavfsizlik sozlamalari va skrinshotlar (`docs/img/`) hisobotga qo'shildi; B-06, B-07 va D-39, D-40 yozildi; cAdvisor skrinshoti qo'shildi.
 
 ### CI/CD
 
-- **ci**: `cancel-in-progress` faqat pull request'lar uchun (B-07).
+- **ci**: `cancel-in-progress` faqat pull request'lar uchun (B-07, #55).
 
 ### Bog'liqliklar
 
