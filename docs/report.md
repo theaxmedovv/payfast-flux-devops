@@ -56,7 +56,7 @@ Holat belgilari: **Bajarildi** (dalil repoda, GitHub'da yoki haqiqiy ishga tushi
 | Dockerfile | Bajarildi | `Dockerfile` (vendor, production, test bosqichlari); root'siz, `.env` va testlarsiz |
 | Compose: ilova + baza + Nginx | Bajarildi | `docker-compose.yml`; stek ko'tarilib `/health` 200 bergan |
 | Baza volume'da | Bajarildi | `db_data`; E4: `down` va `rm -sf db` dan keyin ham 3 ta kitob, nazorat `down -v` da 0 |
-| Monitoring | Qisman | cAdvisor Compose'da ishlaydi (HTTP 200, `localhost:8081`); skrinshot `docs/img/cadvisor.png` hali qo'shilmagan |
+| Monitoring | Bajarildi | cAdvisor Compose'da ishlaydi (HTTP 200, `localhost:8081`); mashina darajasidagi CPU va xotira grafiklari `docs/img/cadvisor.png` da |
 
 ### 2.4 CI/CD
 
@@ -82,7 +82,7 @@ Holat belgilari: **Bajarildi** (dalil repoda, GitHub'da yoki haqiqiy ishga tushi
 | Scaling | Bajarildi | E1: 3, 6, 1, 3 replika yuk ostida; tuzatishdan keyin 2 run 0 xato |
 | Baza uzilishi va qayta ulanish | Bajarildi | E3: Compose va Kubernetes, 503, restart yo'q, tiklanish |
 | Volume saqlanishi | Bajarildi | E4 |
-| Bug'lar yozilgan va tuzatilgan | Qisman | `docs/bugs.md`: B-01..B-04, B-06 tuzatilgan, B-05 qisman, B-07 tuzatish PR'da; GitHub'da yopilgan `type:bug` issue: 1 ta |
+| Bug'lar yozilgan va tuzatilgan | Qisman | `docs/bugs.md`: B-01..B-04, B-06 tuzatilgan, B-05 qisman, B-07 tuzatilgan (#55); GitHub'da yopilgan `type:bug` issue: 1 ta |
 
 ### 2.7 Hujjatlar
 
@@ -139,7 +139,7 @@ Cheklov: har sinov 1-2 marta o'tkazilgan, bitta mashinada; vaqtlar muhitga bog'l
 | B-04 | Pod o'chganda 502 (php-fpm'da `preStop` yo'q) | Tuzatilgan, E1 va E2 da tasdiqlangan; regressiya `scripts/check-config.sh` |
 | B-05 | Baza o'chiq bo'lganda sekin javoblar va sekin `/health/live` | Qisman: liveness tuzatilgan, `/health` va API ~4 s da 503 qaytaradi |
 | B-06 | Ruleset'dagi "Require review from Code Owners" merge'ni to'xtatdi (`gh pr merge 47`: "Waiting on code owner review") | Tuzatilgan: qoida o'chirildi (D-39) |
-| B-07 | `main` push'larida CI bekor bo'ldi (`cancel-in-progress`) | Tuzatish `ci/14` PR'ida (D-40) |
+| B-07 | `main` push'larida CI bekor bo'ldi (`cancel-in-progress`) | Tuzatilgan (#55, D-40) |
 
 ## 7. Qiyinchiliklar va o'rganilgan narsalar
 
