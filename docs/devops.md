@@ -22,28 +22,55 @@ main'ga push --> docker-build --> GHCR :<sha>
 tag v*.*.* --> release.yml --> GHCR :<versiya> + GitHub Release
 ```
 
-Eslatma: bu workflow'lar GitHub'da hali ishlamagan (push taqiqlangan edi). Mahalliy tekshiruvlar: `actionlint` xatosiz; `gitleaks` soxta kalitni topadi (exit 1); `test` job qadamlariga mos testlar Compose'dagi test target'ida o'tgan; `k8s-kind` qadamlariga o'xshash deploy `make kind-up` orqali kind'da bajarilgan. Haqiqiy CI run natijasi hali yo'q.
+## Haqiqiy CI natijalari (GitHub Actions, 2026-12-06)
+
+| Job | `main` push, run 47635996146 |
+|---|---|
+| `secret-scan` | 9 s |
+| `test` | 29 s |
+| `docker-build` (GHCR'ga yuklash bilan) | 26 s |
+| `k8s-kind` | 104 s |
+| Butun run | 3 daqiqa 5 soniya |
+
+Oxirgi 60 run ichida muvaffaqiyatli CI run'lari: PR'larda 14 ta, o'rtacha 175 s (145 dan 237 s gacha); `main` push'da 6 ta, o'rtacha 176 s (151 dan 200 s gacha). Dependabot PR'lari ham shu hisobga kiradi.
+
+Yashil run skrinshoti: `docs/img/ci-green.png`.
+
+### Sir topilganda CI to'xtashi
+
+PR #53 (`test/fake-secret`, `maxsudalieev`, yopilgan va merge qilinmagan) soxta kalitli `scripts/fake-secret.env` faylini qo'shdi. Natija: `secret-scan` job'ining `gitleaks` qadami 6 s da yiqildi, `test`, `docker-build`, `k8s-kind` o'tkazib yuborildi, PR `BLOCKED`. Skrinshotlar: `docs/img/ci-red.png` (job'lar), `docs/img/ci-red-pr.png` (yopilgan PR). Kalit tasodifiy, hech qaerda haqiqiy emas.
+
+### Ma'lum muammo: bekor bo'lgan `main` run'lari
+
+`ci.yml` dagi `cancel-in-progress: true` tez ketma-ket `main` push'larida oldingi run'ni to'xtatadi. Dependabot PR'larini ketma-ket merge qilganda #44, #45, #46, #47, #48 uchun `main` run'lari bekor bo'ldi (B-07). Tuzatish: `cancel-in-progress` faqat `pull_request` uchun (D-40).
 
 ## Branch himoyasi
 
-Maqsad (PUSH-GUIDE.md dagi qo'lda bajariladigan qadamlar):
+Haqiqiy sozlama (API orqali tekshirilgan, 2026-12-06). Ikkita ruleset, ikkalasi `Active`, bypass ro'yxati ikkalasida ham bo'sh (adminga ham amal qiladi):
 
-| Qoida | Qiymat |
+| Ruleset | Qoidalar |
 |---|---|
-| Himoyalangan branch | `main` |
-| Majburiy status tekshiruvlari | `secret-scan`, `test`, `docker-build` (PR-06 dan keyin), `k8s-kind` (PR-07 dan keyin) |
-| Review | kamida 1 ta approve; CODEOWNERS bo'yicha |
-| To'g'ridan-to'g'ri push | taqiqlangan |
-| Birlashtirish usuli | squash |
+| `main-protect-history` | `main` ni o'chirish taqiqi, force push (non-fast-forward) taqiqi |
+| `main-require-pr` | PR majburiy, 1 approval, majburiy status check'lar `secret-scan`, `test`, `docker-build`, `k8s-kind`; "up to date" talab qilinmaydi |
 
-Skrinshotlar (foydalanuvchi oladi, `docs/img/` ga qo'yadi):
+"Require review from Code Owners" yoqilmagan (D-39): `CODEOWNERS` da hamma fayl `theaxmedovv` ga berilgan, yoqiq bo'lsa uning o'z PR'larini boshqa a'zo approve qila olmas va merge to'xtardi (B-06). Birlashtirish usuli: squash.
 
-| Fayl | Nima ko'rsatadi |
-|---|---|
-| `docs/img/ruleset.png` | main ruleset sozlamalari |
-| `docs/img/ci-red.png` | soxta kalit bilan qizil CI |
-| `docs/img/ci-green.png` | yashil CI |
-| `docs/img/cadvisor.png` | cAdvisor oynasi (`http://localhost:8081`) |
+Skrinshotlar (`docs/img/`):
+
+| Fayl | Nima ko'rsatadi | Holat |
+|---|---|---|
+| `docs/img/ruleset.png` | `main-require-pr` ruleset sozlamalari | bor |
+| `docs/img/ci-red.png` | soxta kalit bilan qizil `secret-scan` | bor |
+| `docs/img/ci-red-pr.png` | yopilgan PR #53 | bor |
+| `docs/img/ci-green.png` | `main` dagi yashil CI | bor |
+| `docs/img/collaborators.png` | collaborator ro'yxati | bor |
+| `docs/img/cadvisor.png` | cAdvisor oynasi (`http://localhost:8081`) | hali qo'shilmagan |
+
+![ruleset](img/ruleset.png)
+
+![qizil CI](img/ci-red.png)
+
+![yashil CI](img/ci-green.png)
 
 ## Imidj teglari
 
@@ -76,7 +103,6 @@ cAdvisor Compose'da ishlaydi (`docker compose up`), konteyner CPU/xotira ko'rsat
 | Cheklov | Izoh |
 |---|---|
 | Imidj hajmi 191 MB | maqsad 150 MB dan katta, D-16 |
-| CI GitHub'da ishlatilmagan | push taqiqlangan edi |
 | Tezlik cheklovi replika bo'yicha | har replikaning o'z fayl keshi; umumiy cheklov uchun Redis kerak |
 | Bitta node'li kind | node uzilishi sinalmagan |
 | Baza o'chiq bo'lganda `/health` va API ~4 s da 503 | B-05 qisman tuzatilgan, qolgan 4 s sababi ajratilmagan; `docs/bugs.md` |

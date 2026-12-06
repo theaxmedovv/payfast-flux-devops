@@ -2,6 +2,20 @@
 
 Format: Conventional Commits sarlavhalaridan olingan (`git log`). Raqamlar issue rejasiga mos (#N).
 
+## [Unreleased]
+
+### Hujjatlar
+
+- **docs**: haqiqiy CI natijalari, ruleset, xavfsizlik sozlamalari va skrinshotlar (`docs/img/`) hisobotga qo'shildi; B-06, B-07 va D-39, D-40 yozildi.
+
+### CI/CD
+
+- **ci**: `cancel-in-progress` faqat pull request'lar uchun (B-07).
+
+### Bog'liqliklar
+
+- **deps**: laravel/framework 13.45.0, actions/cache 6, actions/upload-artifact 7, docker/login-action 4, actions/checkout 7, docker/setup-buildx-action 4 (Dependabot, #44-#49).
+
 ## [1.0.0] - 2026-11-29
 
 Birinchi barqaror versiya: kutubxona REST API, Docker Compose, GitHub Actions konveyeri, Kubernetes (kind) manifestlari, sinovlar va hujjatlar.
@@ -60,4 +74,3 @@ Birinchi barqaror versiya: kutubxona REST API, Docker Compose, GitHub Actions ko
 
 - Image hajmi 191 MB (maqsad 150 MB).
 - Baza o'chiq bo'lganda `/health` va API ~4 s da 503 qaytaradi (B-05 qoldig'i).
-- GitHub Actions workflow'lari GitHub'da hali ishga tushirilmagan.

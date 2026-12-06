@@ -25,9 +25,9 @@ Qo'llab-quvvatlanadigan versiya: eng so'nggi `v1.x`.
 ## Avtomatik himoya
 
 - **gitleaks** CI'ning birinchi jobida (`secret-scan`) butun git tarixini tekshiradi; sozlama `.gitleaks.toml`.
-- **GitHub secret scanning, push protection va Dependabot alerts** repo sozlamalarida (Settings, Code security) yoqiladi. Bu qo'lda bajariladigan sozlama; holati `docs/devops.md` dagi skrinshotda tasdiqlanadi.
+- **GitHub secret scanning, push protection, Dependabot alerts va security updates, private vulnerability reporting** repo sozlamalarida (Settings, Code security) yoqilgan; holati API orqali tekshirilgan (2026-12-06).
 - **Dependabot** `composer`, `docker` va `github-actions` uchun haftalik yangilanish PR'lari ochadi (`.github/dependabot.yml`).
-- `main` ruleset'i (qo'lda sozlanadi): PR, 1 approval, majburiy status check'lar, force push taqiqlangan.
+- `main` ruleset'lari (`main-protect-history`, `main-require-pr`): PR, 1 approval, majburiy status check'lar, force push taqiqlangan; skrinshot `docs/img/ruleset.png`.
 
 ## Ilova xavfsizligi
 
