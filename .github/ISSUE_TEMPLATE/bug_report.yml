@@ -1,0 +1,37 @@
+name: Bug hisoboti
+description: Topilgan xatoni yozish
+title: "[Bug] "
+labels: ["type:bug"]
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: Qadamlar
+      description: Xatoni qanday takrorlash mumkin (aniq buyruqlar)
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Kutilgan natija
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Haqiqiy natija
+      description: Xato matni, HTTP kod, log parchasi
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Muhit
+      description: Compose yoki Kubernetes, versiya yoki commit
+    validations:
+      required: true
+  - type: input
+    id: requirement
+    attributes:
+      label: Talab ID
+      description: Masalan BR-1, NFR-5
