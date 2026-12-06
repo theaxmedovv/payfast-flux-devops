@@ -14,7 +14,7 @@ RUN composer dump-autoload --optimize --no-dev --no-scripts --no-interaction \
  && find vendor/nesbot/carbon/src/Carbon/Lang -type f ! -name 'en*' ! -name 'uz*' ! -name 'ru*' -delete
 
 # 2-bosqich: production image (root'siz, Alpine)
-FROM php:8.3-fpm-alpine AS production
+FROM php:8.6-fpm-alpine AS production
 RUN apk add --no-cache libpq \
  && apk add --no-cache --virtual .build-deps postgresql-dev \
  && docker-php-ext-install pdo_pgsql opcache \
