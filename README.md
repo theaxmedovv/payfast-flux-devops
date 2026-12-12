@@ -48,6 +48,15 @@ curl.exe http://localhost:8080/health
 | `nginx` | HTTP kirish nuqtasi | 8080 |
 | `cadvisor` | Konteyner CPU/RAM metrikalari | 8081 |
 
+## Mikroservis varianti
+
+Monolit bilan bir qatorda ikki servisli variant bor: `books` va `loans`, bitta gateway orqali (D-41, [docs/microservices.md](docs/microservices.md)). Alohida Compose loyihasi, porti (18090) va bazasi bor, monolit steki bilan to'qnashmaydi:
+
+```bash
+docker compose -f docker-compose.microservices.yml up -d --build
+curl -s http://localhost:18090/health
+```
+
 ## API
 
 Hamma `/api/v1` endpointlari `Authorization: Bearer <API_TOKEN>` talab qiladi. `/health`, `/health/live` va `/` tokensiz ochiq. Barcha xatolar bitta shaklda: `{"error": {"code": "...", "message": "...", "details": {...}}}`.
@@ -187,10 +196,11 @@ Mahalliy tekshiruv: `docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v
 | [SECURITY.md](SECURITY.md) | Zaiflik haqida xabar berish, sirlar siyosati, ma'lum cheklovlar |
 | [CHANGELOG.md](CHANGELOG.md) | Versiyalar bo'yicha o'zgarishlar |
 | [docs/report.md](docs/report.md) | Yakuniy hisobot va auditor checklist |
-| [docs/decisions.md](docs/decisions.md) | Arxitektura qarorlari (D-01..D-38) |
+| [docs/decisions.md](docs/decisions.md) | Arxitektura qarorlari (D-01..D-41) |
 | [docs/experiments.md](docs/experiments.md) | E1-E6 sinov natijalari |
 | [docs/bugs.md](docs/bugs.md) | Bug jurnali |
 | [docs/devops.md](docs/devops.md) | Konveyer, deploy, kuzatuv |
+| [docs/microservices.md](docs/microservices.md) | Mikroservis varianti (books va loans), natijalar va cheklovlar |
 | [docs/team-charter.md](docs/team-charter.md), [docs/access.md](docs/access.md), [docs/meetings.md](docs/meetings.md) | Jamoa, kirish huquqlari, uchrashuvlar |
 | [docs/review-checklist.md](docs/review-checklist.md) | Review checklist |
 

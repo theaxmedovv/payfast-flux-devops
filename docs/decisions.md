@@ -54,6 +54,7 @@ Oqibatlar: ...
 | D-38 | Liveness nginx'da va DNS timeout'i qisqa | Qabul qilingan |
 | D-39 | Ruleset: Code Owners review talab qilinmaydi, bypass yo'q | Qabul qilingan |
 | D-40 | CI bekor qilish faqat PR'larda | Qabul qilingan |
+| D-41 | Ikki servisga bo'lish: books va loans | Qabul qilingan |
 
 ---
 
@@ -377,3 +378,11 @@ Kontekst: `cancel-in-progress: true` tez ketma-ket `main` push'larida oldingi ru
 Qaror: `cancel-in-progress` faqat `pull_request` hodisasida; `main` ga push run'lari oxirigacha ishlaydi.
 Muqobillar: concurrency'ni butunlay olib tashlash.
 Oqibatlar: PR'dagi eski run'lar baribir bekor bo'ladi (resurs tejaladi); `main` da har commit uchun to'liq CI va GHCR image chiqadi.
+
+## D-41 — Ikki servisga bo'lish: books va loans
+Sana: 2026-12-13 · Holat: Qabul qilingan · Muallif: Mirzohid
+
+Kontekst: loyihani mikroservis ko'rinishida ko'rsatish kerak. Monolitda `LoanService` a'zo, berilma, kitob va jarimaga bitta tranzaksiyada tegadi.
+Qaror: servislar `books` (kitoblar va nusxalar) va `loans` (a'zolar, berilmalar, jarimalar). Chegara a'zo va berilma tomonda, chunki a'zo qulfi, limit va jarima bir bazada qoladi va faqat nusxani band qilish HTTP chaqiruviga aylanadi. Kod monolitdan nusxalab qirqildi (`services/`). Bitta PostgreSQL, jadval egaligi bo'yicha bo'lingan, `loans.book_id` FK'siz. Servislar gateway'ning ichki portida (8081) bir-birini chaqiradi; ommaviy portda `/api/v1/internal` yopiq. Monolit va uning k8s/CI qismi o'zgarishsiz qoladi.
+Muqobillar: har servisga alohida baza (hozir kerak emas, ma'lumot ko'chirish murakkab); 3 servis (members alohida): a'zo qulfi va limit tekshiruvi servislar orasiga chiqib, tranzaksiya murakkablashardi; bitta kod bazasi va rol o'zgaruvchisi (haqiqiy ajratish emas).
+Oqibatlar: berish/qaytarish tranzaksiyasi servislar orasida bo'linadi (kompensatsiya va 503, cheklovlar `docs/microservices.md` da). Kod takrorlanadi (har servisda Laravel). Servislar bir `API_TOKEN` ishlatadi.

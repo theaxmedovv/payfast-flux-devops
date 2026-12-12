@@ -4,6 +4,10 @@ Format: Conventional Commits sarlavhalaridan olingan (`git log`). Raqamlar issue
 
 ## [Unreleased]
 
+### Qo'shilgan
+
+- **microservices**: `books` va `loans` servislari (`services/`), gateway (`gateway/`) va `docker-compose.microservices.yml`; qaror D-41, tavsif `docs/microservices.md`. Monolit o'zgarishsiz.
+
 ### Hujjatlar
 
 - **docs**: haqiqiy CI natijalari, ruleset, xavfsizlik sozlamalari va skrinshotlar (`docs/img/`) hisobotga qo'shildi; B-06, B-07 va D-39, D-40 yozildi; cAdvisor skrinshoti qo'shildi.
