@@ -5,6 +5,7 @@
 
 # Bog'liqliklar va build
 /vendor/
+/services/*/vendor/
 /node_modules/
 /public/build
 /public/hot
