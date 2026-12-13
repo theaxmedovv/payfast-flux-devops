@@ -5,26 +5,29 @@ namespace App\Services;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Fine;
 use App\Models\Loan;
-use App\Models\Member;
+use App\Support\MemberLock;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
- * Berish va qaytarish. A'zo, berilma va jarima bitta bazada (bitta tranzaksiya, D-08);
- * kitob nusxalari books servisida, shuning uchun ularni band qilish/qaytarish HTTP orqali (D-41).
+ * Berish va qaytarish. Berilma va jarima bitta bazada (bitta tranzaksiya, D-08);
+ * kitob nusxalari books servisida (D-41), a'zo holati members servisida (D-44): ularga HTTP orqali murojaat.
  */
 class LoanService
 {
     public function __construct(
         private readonly FineCalculator $fines,
         private readonly BooksClient $books,
+        private readonly MembersClient $members,
     ) {}
 
     /**
-     * Kitob berish. Tartib: a'zo qulflanadi (BR-5, BR-2, BR-6), keyin books servisida nusxa band qilinadi (BR-1),
-     * oxirida berilma yoziladi. Berilma yozilmasa, band qilingan nusxa qaytariladi (kompensatsiya).
+     * Kitob berish. Tartib: a'zo uchun navbat qulfi olinadi (MemberLock), members servisidan a'zo holati o'qiladi (BR-5),
+     * limit va takror tekshiriladi (BR-2, BR-6), books servisida nusxa band qilinadi (BR-1), oxirida berilma yoziladi.
+     * Berilma yozilmasa, band qilingan nusxa qaytariladi (kompensatsiya). A'zo holatini loans o'zgartirmaydi, shuning uchun
+     * a'zo tomonida kompensatsiya kerak emas.
      */
     public function issue(int $bookId, int $memberId): Loan
     {
@@ -33,29 +36,38 @@ class LoanService
         try {
             return DB::transaction(function () use ($bookId, $memberId, &$reserved) {
                 // A'zoning so'rovlari navbat bilan bajariladi; boshqa a'zolar kutmaydi.
-                $member = Member::query()->whereKey($memberId)->lockForUpdate()->firstOrFail();
+                MemberLock::acquire($memberId);
 
-                if ($member->isBlocked()) {
+                // Holat qulf olingandan keyin o'qiladi: o'chirish boshlangan bo'lsa, "deleting" ko'rinadi.
+                $member = $this->members->find($memberId);
+
+                if ($member === null || $member['status'] === 'deleting') {
+                    throw ValidationException::withMessages([
+                        'member_id' => [trans('validation.exists', ['attribute' => 'member_id'])],
+                    ]);
+                }
+
+                if ($member['status'] === 'blocked') {
                     throw new BusinessRuleException(
                         'MEMBER_BLOCKED',
                         "A'zo bloklangan, unga kitob berilmaydi",
-                        ['member_id' => $member->id],
+                        ['member_id' => $memberId],
                     );
                 }
 
-                $activeLoans = Loan::query()->where('member_id', $member->id)->active()->count();
+                $activeLoans = Loan::query()->where('member_id', $memberId)->active()->count();
                 $max = (int) config('library.max_active_loans');
 
                 if ($activeLoans >= $max) {
                     throw new BusinessRuleException(
                         'LOAN_LIMIT_REACHED',
                         "A'zoda bir vaqtda $max tadan ortiq kitob bo'lishi mumkin emas",
-                        ['member_id' => $member->id, 'active_loans' => $activeLoans, 'max_active_loans' => $max],
+                        ['member_id' => $memberId, 'active_loans' => $activeLoans, 'max_active_loans' => $max],
                     );
                 }
 
                 $alreadyBorrowed = Loan::query()
-                    ->where('member_id', $member->id)
+                    ->where('member_id', $memberId)
                     ->where('book_id', $bookId)
                     ->active()
                     ->exists();
@@ -64,7 +76,7 @@ class LoanService
                     throw new BusinessRuleException(
                         'ALREADY_BORROWED',
                         "A'zo bu kitobni hali qaytarmagan",
-                        ['member_id' => $member->id, 'book_id' => $bookId],
+                        ['member_id' => $memberId, 'book_id' => $bookId],
                     );
                 }
 
@@ -80,7 +92,7 @@ class LoanService
 
                 return Loan::create([
                     'book_id' => $bookId,
-                    'member_id' => $member->id,
+                    'member_id' => $memberId,
                     'issued_at' => $issuedAt,
                     // Berilgan kunning Toshkent sanasi + LOAN_DAYS (soat hisobga olinmaydi).
                     'due_date' => $issuedAt->copy()

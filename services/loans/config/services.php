@@ -19,6 +19,10 @@ return [
         'url' => env('BOOKS_SERVICE_URL', 'http://gateway:8081'),
     ],
 
+    'members' => [
+        'url' => env('MEMBERS_SERVICE_URL', 'http://gateway:8081'),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

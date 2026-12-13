@@ -3,7 +3,6 @@
 namespace Database\Factories;
 
 use App\Models\Loan;
-use App\Models\Member;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Carbon;
 
@@ -24,7 +23,7 @@ class LoanFactory extends Factory
         return [
             // Kitob books servisida: bu yerda faqat raqamli ID saqlanadi (D-41).
             'book_id' => fake()->numberBetween(1, 1_000_000),
-            'member_id' => Member::factory(),
+            'member_id' => fake()->numberBetween(1, 1_000_000),
             'issued_at' => $issuedAt,
             'due_date' => $issuedAt->copy()
                 ->setTimezone(config('library.timezone'))

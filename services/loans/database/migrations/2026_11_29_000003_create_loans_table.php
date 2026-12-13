@@ -13,7 +13,8 @@ return new class extends Migration
             $table->id();
             // Kitob books servisida (D-41): FK yo'q, faqat ID.
             $table->unsignedBigInteger('book_id');
-            $table->foreignId('member_id')->constrained('members')->restrictOnDelete();
+            // A'zo members servisida (D-44): FK yo'q, faqat ID.
+            $table->unsignedBigInteger('member_id');
             $table->timestampTz('issued_at');
             $table->date('due_date');
             $table->timestampTz('returned_at')->nullable();

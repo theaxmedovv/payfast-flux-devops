@@ -21,7 +21,7 @@ class ApiDatabaseDownTest extends TestCase
     {
         $this->breakDatabaseConnection();
 
-        $response = $this->api()->getJson('/api/v1/members');
+        $response = $this->api()->getJson('/api/v1/loans');
 
         $response->assertStatus(503)->assertJsonPath('error.code', 'DB_UNAVAILABLE');
         $this->assertStringNotContainsString('trace', $response->getContent());

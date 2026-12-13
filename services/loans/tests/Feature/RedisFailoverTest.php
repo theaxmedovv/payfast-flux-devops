@@ -49,7 +49,7 @@ class RedisFailoverTest extends TestCase
 
     public function test_api_keeps_working_when_redis_is_down(): void
     {
-        $this->api()->getJson('/api/v1/members')->assertOk();
+        $this->api()->getJson('/api/v1/loans')->assertOk();
     }
 
     public function test_rate_limit_falls_back_to_local_cache_when_redis_is_down(): void
@@ -57,10 +57,10 @@ class RedisFailoverTest extends TestCase
         config(['library.rate_limit' => 3]);
 
         foreach (range(1, 3) as $i) {
-            $this->api()->getJson('/api/v1/members')->assertOk();
+            $this->api()->getJson('/api/v1/loans')->assertOk();
         }
 
-        $this->api()->getJson('/api/v1/members')
+        $this->api()->getJson('/api/v1/loans')
             ->assertStatus(429)
             ->assertJsonPath('error.code', 'TOO_MANY_REQUESTS');
     }
@@ -78,7 +78,7 @@ class RedisFailoverTest extends TestCase
     {
         $this->assertFalse(ResilientCacheStore::circuitOpen());
 
-        $this->api()->getJson('/api/v1/members')->assertOk();
+        $this->api()->getJson('/api/v1/loans')->assertOk();
 
         $this->assertTrue(ResilientCacheStore::circuitOpen());
 

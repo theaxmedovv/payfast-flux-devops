@@ -3,10 +3,12 @@
 namespace Tests\Feature;
 
 use App\Models\Loan;
-use App\Models\Member;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Tests\Support\FakeBooks;
+use Tests\Support\FakeMember;
+use Tests\Support\FakeMembers;
+use Tests\Support\FakeServices;
 use Tests\TestCase;
 
 class LoanApiTest extends TestCase
@@ -15,14 +17,18 @@ class LoanApiTest extends TestCase
 
     private FakeBooks $books;
 
+    private FakeMembers $members;
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->books = FakeBooks::install();
+        $fake = FakeServices::install();
+        $this->books = $fake->books;
+        $this->members = $fake->members;
     }
 
-    private function issue(int $book, Member $member)
+    private function issue(int $book, FakeMember $member)
     {
         return $this->api()->postJson('/api/v1/loans', [
             'book_id' => $book,
@@ -35,7 +41,7 @@ class LoanApiTest extends TestCase
     {
         $this->travelTo(Carbon::parse('2026-12-02 10:00', 'Asia/Tashkent'));
         $book = $this->books->add(2);
-        $member = Member::factory()->create();
+        $member = $this->members->add();
 
         $this->issue($book, $member)
             ->assertCreated()
@@ -51,7 +57,7 @@ class LoanApiTest extends TestCase
     public function test_t09_br1_cannot_issue_book_without_copies(): void
     {
         $book = $this->books->add(0);
-        $member = Member::factory()->create();
+        $member = $this->members->add();
 
         $this->issue($book, $member)
             ->assertStatus(409)
@@ -65,7 +71,7 @@ class LoanApiTest extends TestCase
     /** T10: a'zoda 3 ta aktiv berilma bor: 4-si 409 LOAN_LIMIT_REACHED (BR-2). */
     public function test_t10_br2_member_cannot_exceed_active_loan_limit(): void
     {
-        $member = Member::factory()->create();
+        $member = $this->members->add();
         Loan::factory()->count(3)->create(['member_id' => $member->id]);
         $book = $this->books->add(5);
 
@@ -80,7 +86,7 @@ class LoanApiTest extends TestCase
     /** T11: qaytarilgan berilmalar limitga kirmaydi: 3 ta olib, 1 tasini qaytargach yana olish mumkin (BR-2). */
     public function test_t11_br2_returned_loans_do_not_count_towards_limit(): void
     {
-        $member = Member::factory()->create();
+        $member = $this->members->add();
         $books = [$this->books->add(2), $this->books->add(2), $this->books->add(2), $this->books->add(2)];
 
         $loanIds = [];
@@ -98,7 +104,7 @@ class LoanApiTest extends TestCase
     /** T12: bloklangan a'zo: 409 MEMBER_BLOCKED (BR-5). */
     public function test_t12_br5_blocked_member_cannot_borrow(): void
     {
-        $member = Member::factory()->blocked()->create();
+        $member = $this->members->add('blocked');
         $book = $this->books->add(2);
 
         $this->issue($book, $member)
@@ -111,7 +117,7 @@ class LoanApiTest extends TestCase
     /** T13: bir kitobni qaytarmasdan ikkinchi marta olish: 409 ALREADY_BORROWED (BR-6). */
     public function test_t13_br6_member_cannot_borrow_second_copy_of_same_book(): void
     {
-        $member = Member::factory()->create();
+        $member = $this->members->add();
         $book = $this->books->add(2);
 
         $this->issue($book, $member)->assertCreated();
@@ -126,7 +132,7 @@ class LoanApiTest extends TestCase
     public function test_t14_fr5_returns_book_and_increments_available_copies(): void
     {
         $book = $this->books->add(2);
-        $member = Member::factory()->create();
+        $member = $this->members->add();
         $loanId = $this->issue($book, $member)->json('data.id');
 
         $this->api()->postJson("/api/v1/loans/{$loanId}/return")
@@ -142,7 +148,7 @@ class LoanApiTest extends TestCase
     public function test_t15_br7_cannot_return_same_loan_twice(): void
     {
         $book = $this->books->add(1);
-        $member = Member::factory()->create();
+        $member = $this->members->add();
         $loanId = $this->issue($book, $member)->json('data.id');
 
         $this->api()->postJson("/api/v1/loans/{$loanId}/return")->assertOk();
@@ -158,7 +164,7 @@ class LoanApiTest extends TestCase
     {
         $this->travelTo(Carbon::parse('2026-12-02 10:00', 'Asia/Tashkent'));
         $book = $this->books->add(1);
-        $member = Member::factory()->create();
+        $member = $this->members->add();
         $loanId = $this->issue($book, $member)->assertJsonPath('data.due_date', '2026-12-16')->json('data.id');
 
         // Muddat 2026-12-16; 2026-12-19 kuni qaytariladi: 3 kun kechikish.
