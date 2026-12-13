@@ -6,10 +6,10 @@ KIND_HEALTH_URL ?= http://localhost:8080/health
 # kind'ni konteynerdan ishlatganda: KIND_EXPORT_FLAGS=--internal
 KIND_EXPORT_FLAGS ?=
 
-.PHONY: help up env test seed logs down reset kind-up kind-down ms-kind-up ms-kind-down
+.PHONY: help up env test seed logs down reset kind-up kind-down ms-kind-up ms-kind-down frontend-up frontend-down frontend-test
 
 help:
-	@echo "Buyruqlar: up, env, test, seed, logs, down, reset, kind-up, kind-down, ms-kind-up, ms-kind-down"
+	@echo "Buyruqlar: up, env, test, seed, logs, down, reset, kind-up, kind-down, ms-kind-up, ms-kind-down, frontend-up, frontend-down, frontend-test"
 
 # .env bo'lmasa .env.example dan yasaydi va sirlarni openssl rand bilan to'ldiradi; mavjud .env ga tegmaydi.
 env:
@@ -112,3 +112,16 @@ ms-kind-up:
 
 ms-kind-down:
 	kubectl delete namespace library-ms --ignore-not-found
+
+# React veb-interfeysi (docker-compose.frontend.yml): http://localhost:3000. Backend manzili: API_UPSTREAM
+# (standart http://host.docker.internal:8080; mikroservislar uchun http://host.docker.internal:18090).
+frontend-up:
+	$(COMPOSE) -f docker-compose.frontend.yml up -d --build
+	@echo "Frontend: http://localhost:$${FRONTEND_PORT:-3000}"
+
+frontend-down:
+	$(COMPOSE) -f docker-compose.frontend.yml down
+
+# Tur tekshiruvi, build, ESLint va Vitest Docker ichida (Node o'rnatish shart emas).
+frontend-test:
+	docker build --target test --tag flux-frontend:test frontend

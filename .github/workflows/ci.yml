@@ -102,6 +102,9 @@ jobs:
           composer install --no-interaction --prefer-dist --no-progress
           vendor/bin/pint --test
           php artisan test --log-junit junit.xml
+      # Node o'rnatilmaydi: Dockerfile'ning `test` bosqichi tur tekshiruvi, build, ESLint va Vitest'ni ketma-ket ishga tushiradi.
+      - name: Frontend (tur tekshiruvi, build, ESLint, Vitest)
+        run: docker build --target test --tag flux-frontend:test frontend
       - name: JUnit hisoboti
         if: always()
         uses: actions/upload-artifact@v7
@@ -131,7 +134,7 @@ jobs:
           path: services/loans/junit.xml
           if-no-files-found: warn
 
-  # 3. Image build: monolit va uch servis (books, members, loans). main'ga push bo'lganda GHCR'ga :<sha> tegi bilan yuklanadi.
+  # 3. Image build: monolit, uch servis (books, members, loans) va frontend. main'ga push bo'lganda GHCR'ga :<sha> tegi bilan yuklanadi.
   docker-build:
     needs: test
     runs-on: ubuntu-latest
@@ -148,6 +151,7 @@ jobs:
             echo "IMAGE_BOOKS=ghcr.io/${GITHUB_REPOSITORY,,}-books"
             echo "IMAGE_MEMBERS=ghcr.io/${GITHUB_REPOSITORY,,}-members"
             echo "IMAGE_LOANS=ghcr.io/${GITHUB_REPOSITORY,,}-loans"
+            echo "IMAGE_FRONTEND=ghcr.io/${GITHUB_REPOSITORY,,}-frontend"
           } >> "$GITHUB_ENV"
       - uses: docker/setup-buildx-action@v4
       - name: Build monolit (production)
@@ -197,6 +201,30 @@ jobs:
             test "$user" != "0"
             docker run --rm --entrypoint sh "$name:$GITHUB_SHA" -c 'test ! -e .env && test ! -d tests'
           done
+      - name: Build frontend (production)
+        uses: docker/build-push-action@v6
+        with:
+          context: frontend
+          target: production
+          tags: ${{ env.IMAGE_FRONTEND }}:${{ github.sha }}
+          outputs: type=docker,dest=${{ runner.temp }}/image-frontend.tar
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+      - name: Frontend image tekshiruvi (root emas, SPA yo'llari, API proksisi)
+        run: |
+          docker load --input "$RUNNER_TEMP/image-frontend.tar"
+          user="$(docker run --rm --entrypoint id "$IMAGE_FRONTEND:$GITHUB_SHA" -u)"
+          echo "$IMAGE_FRONTEND foydalanuvchi uid=$user"
+          test "$user" != "0"
+          # Upstream ataylab mavjud emas (127.0.0.1:9): /api so'rovi SPA'ga emas, proksiga ketishi kerak, ya'ni 502.
+          cid="$(docker run -d -e API_UPSTREAM=http://127.0.0.1:9 -p 3000:8080 "$IMAGE_FRONTEND:$GITHUB_SHA")"
+          trap 'docker rm -f "$cid" >/dev/null' EXIT
+          for _ in $(seq 1 20); do curl -fsS http://localhost:3000/healthz >/dev/null 2>&1 && break; sleep 1; done
+          curl -fsS http://localhost:3000/healthz
+          curl -fsS http://localhost:3000/ | grep -q '<div id="root">'
+          curl -fsS http://localhost:3000/members/1 | grep -q '<div id="root">'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/api/v1/books)" = "502"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/assets/yoq.js)" = "404"
       - name: Image artifact (monolit)
         uses: actions/upload-artifact@v7
         with:
@@ -235,6 +263,7 @@ jobs:
           docker push "$IMAGE_BOOKS:$GITHUB_SHA"
           docker push "$IMAGE_MEMBERS:$GITHUB_SHA"
           docker push "$IMAGE_LOANS:$GITHUB_SHA"
+          docker push "$IMAGE_FRONTEND:$GITHUB_SHA"
 
   # 4. Manifest sxemasi va kind klasterida haqiqiy deploy: monolit (namespace library)
   # va mikroservislar (namespace library-ms), ikkalasida ham smoke test.

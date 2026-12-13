@@ -54,4 +54,11 @@ check "Compose ms: Redis parol bilan" has docker-compose.microservices.yml '"--r
 check "Kubernetes redis: parol Secret'dan" has k8s/ms/base/redis-deployment.yaml 'secretKeyRef: { name: library-secrets, key: REDIS_PASSWORD }'
 check "Kubernetes: ConfigMap'da REDIS_PASSWORD yo'q" test -z "$(grep -n 'REDIS_PASSWORD' k8s/ms/base/configmap.yaml || true)"
 
+# Frontend (D-45): nginx shabloni va Compose.
+check "Frontend nginx: /api va /health API_UPSTREAM'ga proksilanadi" has frontend/nginx/default.conf.template 'proxy_pass ${API_UPSTREAM}'
+check "Frontend nginx: noma'lum yo'l index.html ga tushadi (React Router)" has frontend/nginx/default.conf.template 'try_files $uri $uri/ /index.html'
+check "Frontend nginx: Content-Security-Policy sarlavhasi bor" has frontend/nginx/default.conf.template 'add_header Content-Security-Policy'
+check "Frontend Compose: konteyner imtiyozlarsiz (cap_drop ALL)" has docker-compose.frontend.yml 'cap_drop: \[ALL\]'
+check "Frontend Dockerfile: production oxirgi bosqich" test "$(grep '^FROM ' frontend/Dockerfile | tail -1 | sed 's/.* AS //')" = "production"
+
 exit "$fail"
