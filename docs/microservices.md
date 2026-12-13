@@ -51,8 +51,41 @@ Monolitda bu bitta DB tranzaksiyasi edi. Endi:
 - Kompensatsiya o'zi muvaffaqiyatsiz bo'lsa (berilma yozilmadi, keyin `release` ham javob bermadi), nusxa books'da band qolib ketadi. Bu holat `critical` darajasida log'ga yoziladi; avtomatik tiklash yo'q.
 - Qaytarishda `release` muvaffaqiyatli bo'lib, DB commit'i yiqilsa, nusxa ortiqcha qaytariladi (juda kam, ikki fazali commit yo'q).
 - Demo ma'lumot (`db:seed`) servislarda hali yo'q.
-- k8s manifestlari va CI hali monolitni quradi; mikroservis varianti faqat Compose'da.
 - Bitta umumiy baza: servislar sxema darajasida mustaqil emas.
+
+## Kubernetes (kind)
+
+Manifestlar `k8s/ms/` ostida, namespace `library-ms` (monolit `library` da qoladi, ikkalasi bir klasterda ishlaydi, D-42):
+
+| Resurs | Izoh |
+|---|---|
+| `books`, `loans` Deployment (2 replika) | har pod'da faqat php-fpm; Service `books:9000`, `loans:9000` |
+| `gateway` Deployment (2 replika) | Nginx; ConfigMap `library-gateway` `gateway/default.conf.template` bilan bir xil (`scripts/check-config.sh` solishtiradi) |
+| `gateway` Service (80) | ommaviy; local overlay'da NodePort 30081 (yangi kind klasterida http://localhost:8082) |
+| `gateway-internal` Service (8081) | faqat servislar orasidagi ichki chaqiruvlar; NodePort bo'lmaydi |
+| `books-migrate`, `loans-migrate` Job | migratsiya servisdan alohida (D-18) |
+| `library-db` StatefulSet | bitta PostgreSQL (monolitnikidan nusxa, alohida namespace) |
+| PDB | har biriga `minAvailable: 1` |
+
+Sirlar repoda yo'q: `library-secrets` `kubectl create secret` bilan tasodifiy qiymatlar bilan yaratiladi (`make ms-kind-up`, CI).
+
+```bash
+make ms-kind-up      # image'larni quradi, deploy qiladi, scripts/smoke-ms.sh ni ishga tushiradi
+make ms-kind-down    # library-ms namespace'ini olib tashlaydi
+```
+
+## CI
+
+`.github/workflows/ci.yml` job nomlari o'zgarmagan (`secret-scan`, `test`, `docker-build`, `k8s-kind`), shuning uchun ruleset talab qiladigan 4 ta check shu holicha qoladi. Matritsa ishlatilmagan: matritsa job nomini o'zgartirib, ruleset'ni buzardi.
+
+| Job | Nima qo'shildi |
+|---|---|
+| `secret-scan` | o'zgarmagan (butun repo, `services/` ham) |
+| `test` | monolit testlaridan keyin books va loans: `composer validate`, install, Pint, testlar; `junit-books`, `junit-loans` artifact'lari |
+| `docker-build` | books va loans image'lari (production), root emas / `.env` va `tests` yo'qligi tekshiruvi; main'da GHCR'ga `<repo>-books` va `<repo>-loans` :`<sha>` |
+| `k8s-kind` | ikkala overlay kubeconform'dan o'tadi; monolit va mikroservislar bitta kind klasterida deploy qilinadi; mikroservislar uchun `scripts/smoke-ms.sh` |
+
+Dependabot books va loans uchun composer va docker yangilanishlarini ham kuzatadi.
 
 ## Ishga tushirish
 
@@ -86,4 +119,17 @@ Ikkalasini ketma-ket ishga tushiring: ular bitta `library_test` bazasidan foydal
 | `/api/v1/internal/...` ommaviy portda | 404 |
 | `books` to'xtatilganda berish | 503 `DEPENDENCY_UNAVAILABLE`; `/health` (loans) 200; `books` qaytgach berish 201 |
 
-Sinalmagan: parallel so'rovlar ostida yuk (E1 turidagi sinov), kind/k8s, CI, kompensatsiyaning o'zi muvaffaqiyatsiz bo'lgan holat (faqat unit darajasida `release` chaqirilishi tekshirilgan).
+### Kubernetes (kind), 2026-12-13
+
+| Tekshiruv | Natija |
+|---|---|
+| `kubectl kustomize` + kubeconform (ci overlay) | 17 resurs, 17 to'g'ri, 0 xato |
+| Deploy | books, loans, gateway 2/2 tayyor, ikkala migratsiya Job'i bajarildi (baza tayyor bo'lmagani uchun birinchi urinish yiqilib, qayta urinishda o'tdi) |
+| `scripts/smoke-ms.sh` (gateway orqali) | o'tdi: health, 401, ichki endpoint 404, kitob va a'zo yaratish, berish, `available_copies` 1 -> 0, o'chirish 409, qaytarish, 0 -> 1 |
+| `books` rolling restart paytida 50 ta GET (0,7 s oralig'i) | 50 tasi 200, xato 0 |
+| `scripts/check-config.sh` | 18 tekshiruv, hammasi ok |
+| actionlint 1.7.7 | xatosiz |
+
+Birinchi urinishda 150 ta so'rov 0,2 s oralig'ida yuborilganda 14 tasi 429 (tezlik cheklovi, daqiqasiga 60) bo'ldi; bu rollout xatosi emas, shuning uchun sinov sekinroq takrorlandi.
+
+Sinalmagan: GitHub Actions'dagi yangi CI (birinchi PR run'idan keyin vaqtlar `docs/devops.md` ga yoziladi), parallel yuk ostidagi xatti-harakat, kompensatsiyaning o'zi muvaffaqiyatsiz bo'lgan holat (faqat unit darajasida `release` chaqirilishi tekshirilgan), local overlay'ning NodePort 30081 orqali kirishi (mavjud klaster port xaritasiz yaratilgan, tekshiruv `port-forward` bilan qilindi).
