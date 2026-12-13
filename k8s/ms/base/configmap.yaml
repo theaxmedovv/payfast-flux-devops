@@ -1,0 +1,30 @@
+# books va loans servislari uchun umumiy sozlamalar (D-41, D-42).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: library-config
+  namespace: library-ms
+data:
+  APP_NAME: "Flux Library API"
+  APP_ENV: production
+  APP_DEBUG: "false"
+  APP_URL: http://localhost:8082
+  APP_VERSION: 1.0.0
+  APP_LOCALE: uz
+  LOG_CHANNEL: stderr
+  LOG_LEVEL: info
+  DB_CONNECTION: pgsql
+  DB_HOST: library-db
+  DB_PORT: "5432"
+  DB_DATABASE: library
+  CACHE_STORE: file
+  SESSION_DRIVER: array
+  QUEUE_CONNECTION: sync
+  API_RATE_LIMIT: "60"
+  LOAN_DAYS: "14"
+  MAX_ACTIVE_LOANS: "3"
+  FINE_PER_DAY: "1000"
+  LIBRARY_TIMEZONE: Asia/Tashkent
+  # Servislar bir-birini gateway'ning ichki Service'i orqali chaqiradi (ommaviy emas).
+  BOOKS_SERVICE_URL: http://gateway-internal:8081
+  LOANS_SERVICE_URL: http://gateway-internal:8081
