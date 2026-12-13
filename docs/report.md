@@ -158,6 +158,7 @@ Cheklov: har sinov 1-2 marta o'tkazilgan, bitta mashinada; vaqtlar muhitga bog'l
 | Baza o'chiq bo'lganda ~4 s kutishni topish va qisqartirish | B-05 qoldig'i |
 | nginx'ni `nginx-unprivileged` ga o'tkazish | nginx root sifatida ishlaydi (`SECURITY.md`) |
 | Umumiy rate limit (Redis) | mikroservislarda bajarildi (D-43); monolitda replika bo'yicha |
+| A'zolar alohida servis | bajarildi (D-44), mikroservis variantida |
 | `pg_dump` CronJob | backup hozir qo'lda (`OPERATIONS.md`) |
 | `check-config.sh` ni YAML'ni tahlil qiladigan tekshiruvga almashtirish | hozir grep/awk |
 | Prometheus va Grafana | D-22: bajarilmagan |

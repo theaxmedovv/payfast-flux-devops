@@ -57,6 +57,7 @@ Oqibatlar: ...
 | D-41 | Ikki servisga bo'lish: books va loans | Qabul qilingan |
 | D-42 | Mikroservislar uchun k8s va CI: alohida namespace, job nomlari o'zgarmaydi | Qabul qilingan |
 | D-43 | Redis: kesh va umumiy tezlik cheklovi, o'chganda zaxira kesh (circuit) | Qabul qilingan |
+| D-44 | A'zolar alohida servis: advisory qulf, ikki bosqichli o'chirish | Qabul qilingan |
 
 ---
 
@@ -404,3 +405,16 @@ Kontekst: D-31 da tezlik cheklovi har replikaning o'z fayl keshida edi, shuning 
 Qaror: faqat mikroservis variantida kesh va tezlik cheklovi Redis'da (`redis:7-alpine`, parol, saqlash o'chirilgan, 64 MB, `allkeys-lru`). Klient `predis` (PHP kengaytmasi kerak emas, image o'zgarmaydi). Redis o'chsa ilova yiqilmasligi uchun `resilient` kesh drayveri: `redis` yoki `file`. Laravel'ning `failover` drayveri har amalda Redis'ni qayta urinadi; tezlik cheklovi bir so'rovda bir necha amal qiladi, Compose'da Redis o'chiq bo'lganda har so'rov ~5 s ketdi. Shuning uchun `App\Support\ResilientCacheStore`: Redis xato bergach 10 s (`REDIS_CIRCUIT_SECONDS`) chetlab o'tiladi, holat konteyner/pod ichidagi faylda. `/health` ga `checks.cache` qo'shildi (`ok`, `degraded`, `local`), u tayyorlikka ta'sir qilmaydi: readiness faqat bazaga bog'liq (D-19). Monolit o'zgarmadi.
 Muqobillar: Laravel `failover` drayveri o'zi (har so'rovda sekinlashadi, o'lchandi); Redis o'chganda 503 qaytarish (kitob va a'zo o'qish ishlamay qolardi); Redis Sentinel/Cluster (bitta kutubxona uchun ortiqcha).
 Oqibatlar: Redis o'chiq bo'lganda cheklov vaqtincha replika bo'yicha bo'ladi (D-31 dagidek), bir so'rov ~1 s sekinroq (timeout 1 s), circuit ochilgach sekinlashmaydi; Redis qayta ishga tushganda hisoblagichlar yo'qoladi (saqlash yo'q); `REDIS_PASSWORD` Secret'da (`openssl rand`), `.env.example` da `change-me`; Redis bitta replika (HA yo'q).
+
+## D-44 — A'zolar alohida servis (members)
+Sana: 2026-12-13 · Holat: Qabul qilingan · Muallif: Muhammadjon
+
+Kontekst: D-41 da a'zolar loans servisida qoldi, chunki berish a'zo qatorini qulflab (`FOR UPDATE`), bloklanganligini, limitni va takrorni bitta tranzaksiyada tekshirardi. Brifda a'zolarni alohida servisga ajratish kerak edi; imkonsiz bo'lsa, sababini yozish.
+Qaror: ajratish mumkin va bajarildi: `services/members` a'zolar jadvali, CRUD, bloklash va o'chirishga egalik qiladi. Qoidalar bunday saqlanadi:
+- Qulf: a'zo qatori boshqa servisda, shuning uchun loans berilmalar bazasida a'zo uchun PostgreSQL advisory qulfini oladi (tranzaksiya oxirigacha). Limit, takror, nusxa band qilish va yozish shu qulf ostida: bir a'zoning so'rovlari navbat bilan, boshqalarniki parallel.
+- Bloklash: a'zo holati har berishda qulf olingandan keyin members'dan o'qiladi (kesh yo'q). A'zo holatini loans o'zgartirmaydi, shuning uchun berishda a'zo tomonida kompensatsiya yo'q; nusxa band qilishdan oldin to'xtaydi.
+- O'chirish: berilmalar loans'da, shuning uchun ikki bosqich: a'zo `deleting` holatiga o'tadi (commit), so'ng loans'dan berish bilan bir xil qulf ostida hisob olinadi. Rad etilsa yoki xato bo'lsa, holat avvalgisiga qaytadi (kompensatsiya). Bu berish va o'chirish raqobatida yetim berilma qolishining oldini oladi.
+- FK `loans.member_id -> members` olib tashlandi (D-41 dagi `book_id` kabi); a'zo mavjudligi HTTP bilan tekshiriladi.
+- Gateway: `/api/v1/members/{id}/loans` va `/fines` loans'ga, qolgan `/api/v1/members...` members'ga boradi.
+Muqobillar: a'zo ma'lumotini loans'da nusxalash (sinxronlash va bloklash kechikishi bilan eskirgan holat xavfi); a'zoni loans bilan qoldirish (brifga zid); ikki fazali commit yoki saga/outbox (bitta kutubxona uchun ortiqcha).
+Oqibatlar: har berish uchun bitta qo'shimcha ichki HTTP chaqiruv (a'zo holati) va qulf ostida HTTP; members o'chiq bo'lsa berish 503 (a'zo kartochkasi esa loans'siz ishlaydi, `active_loans_count` null); o'chirish jarayoni uzilsa a'zo `deleting` holatida qolishi mumkin (qo'lda tuzatiladi); barcha servislar hamon bitta bazada; Compose'da migratsiyalar ketma-ket (books, members, loans).
