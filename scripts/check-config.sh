@@ -49,4 +49,9 @@ for svc in books loans; do
 done
 check "Kubernetes gateway: preStop sleep" has k8s/ms/base/gateway-deployment.yaml 'command: \["sleep", "[0-9]*"\]'
 
+# Redis (D-43): parol bilan, sir ConfigMap'da emas.
+check "Compose ms: Redis parol bilan" has docker-compose.microservices.yml '"--requirepass"'
+check "Kubernetes redis: parol Secret'dan" has k8s/ms/base/redis-deployment.yaml 'secretKeyRef: { name: library-secrets, key: REDIS_PASSWORD }'
+check "Kubernetes: ConfigMap'da REDIS_PASSWORD yo'q" test -z "$(grep -n 'REDIS_PASSWORD' k8s/ms/base/configmap.yaml || true)"
+
 exit "$fail"

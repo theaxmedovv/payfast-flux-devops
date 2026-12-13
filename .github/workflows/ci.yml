@@ -257,7 +257,8 @@ jobs:
               --from-literal=DB_USERNAME=library \
               --from-literal=DB_PASSWORD="$(openssl rand -hex 16)" \
               --from-literal=APP_KEY="base64:$(openssl rand -base64 32)" \
-              --from-literal=API_TOKEN="$(openssl rand -hex 24)"
+              --from-literal=API_TOKEN="$(openssl rand -hex 24)" \
+              --from-literal=REDIS_PASSWORD="$(openssl rand -hex 16)"
           done
       - name: Deploy (monolit)
         run: kubectl apply -k k8s/overlays/ci
@@ -280,12 +281,15 @@ jobs:
       - name: Migratsiya va rollout (mikroservislar)
         run: |
           kubectl -n library-ms wait --for=condition=complete job/books-migrate job/loans-migrate --timeout=180s
+          kubectl -n library-ms rollout status deployment/redis --timeout=180s
           for d in books loans gateway; do
             kubectl -n library-ms rollout status "deployment/$d" --timeout=180s
             test "$(kubectl -n library-ms get deployment "$d" -o jsonpath='{.status.readyReplicas}')" = "2"
           done
       - name: "Smoke test (mikroservislar: gateway orqali berish va qaytarish)"
         run: scripts/smoke-ms.sh
+      - name: "Redis (mikroservislar: umumiy tezlik cheklovi va Redis o'chganda ishlash)"
+        run: scripts/redis-ms.sh
       - name: Diagnostika (yiqilganda)
         if: failure()
         run: |
@@ -294,5 +298,5 @@ jobs:
           kubectl -n library-ms describe pods
           kubectl -n library logs -l app.kubernetes.io/name=library-app --all-containers --tail=100 || true
           kubectl -n library logs job/library-migrate --tail=100 || true
-          for n in books loans gateway; do kubectl -n library-ms logs -l app.kubernetes.io/name=$n --all-containers --tail=100 || true; done
+          for n in redis books loans gateway; do kubectl -n library-ms logs -l app.kubernetes.io/name=$n --all-containers --tail=100 || true; done
           for j in books-migrate loans-migrate; do kubectl -n library-ms logs job/$j --tail=100 || true; done

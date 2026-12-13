@@ -20,6 +20,7 @@ env:
 		sed -i.bak "s|^APP_KEY=.*|APP_KEY=base64:$$(openssl rand -base64 32)|" .env; \
 		sed -i.bak "s|^DB_PASSWORD=.*|DB_PASSWORD=$$(openssl rand -hex 16)|" .env; \
 		sed -i.bak "s|^API_TOKEN=.*|API_TOKEN=$$(openssl rand -hex 24)|" .env; \
+		sed -i.bak "s|^REDIS_PASSWORD=.*|REDIS_PASSWORD=$$(openssl rand -hex 16)|" .env; \
 		rm -f .env.bak; \
 		echo ".env yaratildi (sirlar tasodifiy qiymatlar bilan to'ldirildi)"; \
 	fi
@@ -100,11 +101,13 @@ ms-kind-up:
 		--from-literal=DB_USERNAME=library \
 		--from-literal=DB_PASSWORD="$$(openssl rand -hex 16)" \
 		--from-literal=APP_KEY="base64:$$(openssl rand -base64 32)" \
-		--from-literal=API_TOKEN="$$(openssl rand -hex 24)"
+		--from-literal=API_TOKEN="$$(openssl rand -hex 24)" \
+		--from-literal=REDIS_PASSWORD="$$(openssl rand -hex 16)"
 	kubectl apply -k k8s/ms/overlays/local
 	kubectl -n library-ms wait --for=condition=complete job/books-migrate job/loans-migrate --timeout=180s
-	kubectl -n library-ms rollout status deployment/books deployment/loans deployment/gateway --timeout=180s
+	kubectl -n library-ms rollout status deployment/redis deployment/books deployment/loans deployment/gateway --timeout=180s
 	PORT=18082 scripts/smoke-ms.sh
+	PORT=18083 scripts/redis-ms.sh
 
 ms-kind-down:
 	kubectl delete namespace library-ms --ignore-not-found

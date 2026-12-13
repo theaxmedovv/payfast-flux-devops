@@ -17,7 +17,12 @@ data:
   DB_HOST: library-db
   DB_PORT: "5432"
   DB_DATABASE: library
-  CACHE_STORE: file
+  # Kesh va umumiy tezlik cheklovi Redis'da; Redis o'chsa zaxira fayl keshi (D-43).
+  CACHE_STORE: resilient
+  REDIS_CLIENT: predis
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+  REDIS_TIMEOUT: "1"
   SESSION_DRIVER: array
   QUEUE_CONNECTION: sync
   API_RATE_LIMIT: "60"
