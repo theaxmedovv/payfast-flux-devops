@@ -164,6 +164,21 @@ Cheklov: har sinov 1-2 marta o'tkazilgan, bitta mashinada; vaqtlar muhitga bog'l
 | Prometheus va Grafana | D-22: bajarilmagan |
 | Ko'p node'li klasterda node uzilishi sinovi | bitta node'li kind'da sinalmagan |
 
+### 8.1 Mikroservis varianti (v1.1): bajarilgan bosqichlar
+
+Monolit (v1.0.0) o'zgarmagan. Uning yoniga `services/books`, `services/members`, `services/loans` va `gateway/` qo'shildi (`docs/microservices.md`). Raqamlar 2026-12-13 kuni shu mashinada haqiqiy ishga tushirishdan olingan.
+
+| Bosqich | Nima qilindi | Qaror | Haqiqiy natija |
+|---|---|---|---|
+| 1. Servislar | books va loans, Nginx gateway, nusxani band qilish/qaytarish HTTP orqali, kompensatsiya | D-41 | books 27, loans 32 test o'tdi (keyingi bosqichlardan oldin); Compose'da gateway orqali berish, qaytarish, 503 holatlari tekshirildi |
+| 2. CI va k8s | `k8s/ms/` (Deployment, Service, Job, PDB, kustomize overlay), CI'da har servis alohida testlanadi va quriladi, kind'da deploy va smoke; job nomlari o'zgarmagan | D-42 | kubeconform to'g'ri; kind'da 2/2 tayyor; `scripts/smoke-ms.sh` o'tdi; rolling restart paytida 50 ta GET: 50 tasi 200 |
+| 3. Redis | kesh va umumiy tezlik cheklovi Redis'da, Redis o'chsa zaxira kesh (circuit) | D-43 | ikki replikada bitta hisoblagich; Redis o'chiqda 500 yo'q, `/health` 200 va `cache: degraded`; qaytgach `ok` |
+| 4. A'zolar servisi | members alohida servis; a'zo qulfi advisory qulfga o'tdi; bloklash va limit servislar orasida; o'chirish ikki bosqichli va kompensatsiyali | D-44 | parallel 6 ta berishda 3 ta 201 va 3 ta 409 `LOAN_LIMIT_REACHED`; members o'chiqda berish 503 va nusxa o'zgarmaydi |
+
+Oxirgi holat: books 33, members 30, loans 45 test (jami 108, hammasi o'tdi), Pint PASS, actionlint xatosiz, `check-config.sh` 24 tekshiruv ok. Yangi (bo'sh) `library-ms` namespace'ida kind'ga deploy: uchala migratsiya Job'i birinchi urinishda baza tayyor bo'lmagani uchun yiqilib, qayta urinishda o'tdi; hammasi 33 s ichida tayyor bo'ldi; `smoke-ms.sh` va `redis-ms.sh` o'tdi.
+
+Tekshirilmagan: GitHub Actions'dagi yangi qadamlar (birinchi PR run'idan keyin vaqtlar `docs/devops.md` ga yoziladi); berish va a'zoni o'chirishning parallel raqobati; bitta umumiy baza va bitta replikali Redis (HA yo'q); Prometheus, Grafana, alohida bazalar, hodisalar va tracing bajarilmagan.
+
 ## 9. Havolalar
 
 | Nima | Havola |
