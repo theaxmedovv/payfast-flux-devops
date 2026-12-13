@@ -30,3 +30,14 @@ spec:
   selector:
     matchLabels:
       app.kubernetes.io/name: loans
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: members
+  namespace: library-ms
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: members

@@ -10,9 +10,12 @@ resources:
   - redis-deployment.yaml
   - redis-service.yaml
   - books-migrate-job.yaml
+  - members-migrate-job.yaml
   - loans-migrate-job.yaml
   - books-deployment.yaml
   - books-service.yaml
+  - members-deployment.yaml
+  - members-service.yaml
   - loans-deployment.yaml
   - loans-service.yaml
   - gateway-deployment.yaml

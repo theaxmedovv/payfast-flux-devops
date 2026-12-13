@@ -36,8 +36,9 @@ spec:
               containerPort: 8081
           env:
             - { name: BOOKS_FPM_HOST, value: books }
+            - { name: MEMBERS_FPM_HOST, value: members }
             - { name: LOANS_FPM_HOST, value: loans }
-            - { name: NGINX_ENVSUBST_FILTER, value: "^(BOOKS|LOANS)_" }
+            - { name: NGINX_ENVSUBST_FILTER, value: "^(BOOKS|MEMBERS|LOANS)_" }
           # Tayyorlik loans va bazaga bog'liq (/health), tirikligi faqat nginx'ga (D-19, D-38).
           readinessProbe:
             httpGet: { path: /health, port: 80 }

@@ -89,13 +89,14 @@ kind-up:
 kind-down:
 	kind delete cluster --name $(KIND_CLUSTER)
 
-# Mikroservislar kind'da (namespace library-ms): books va loans image'larini quradi, sirlar yaratadi, deploy va smoke test.
+# Mikroservislar kind'da (namespace library-ms): books, members va loans image'larini quradi, sirlar yaratadi, deploy va smoke test.
 ms-kind-up:
 	@kind get clusters 2>/dev/null | grep -qx "$(KIND_CLUSTER)" || kind create cluster --name $(KIND_CLUSTER) --config k8s/kind-config.yaml
 	kind export kubeconfig --name $(KIND_CLUSTER) $(KIND_EXPORT_FLAGS)
 	docker build --target production -t flux-books:local services/books
+	docker build --target production -t flux-members:local services/members
 	docker build --target production -t flux-loans:local services/loans
-	kind load docker-image flux-books:local flux-loans:local --name $(KIND_CLUSTER)
+	kind load docker-image flux-books:local flux-members:local flux-loans:local --name $(KIND_CLUSTER)
 	kubectl apply -f k8s/ms/base/namespace.yaml
 	@kubectl -n library-ms get secret library-secrets >/dev/null 2>&1 || kubectl -n library-ms create secret generic library-secrets \
 		--from-literal=DB_USERNAME=library \
@@ -104,8 +105,8 @@ ms-kind-up:
 		--from-literal=API_TOKEN="$$(openssl rand -hex 24)" \
 		--from-literal=REDIS_PASSWORD="$$(openssl rand -hex 16)"
 	kubectl apply -k k8s/ms/overlays/local
-	kubectl -n library-ms wait --for=condition=complete job/books-migrate job/loans-migrate --timeout=180s
-	kubectl -n library-ms rollout status deployment/redis deployment/books deployment/loans deployment/gateway --timeout=180s
+	kubectl -n library-ms wait --for=condition=complete job/books-migrate job/members-migrate job/loans-migrate --timeout=180s
+	kubectl -n library-ms rollout status deployment/redis deployment/books deployment/members deployment/loans deployment/gateway --timeout=180s
 	PORT=18082 scripts/smoke-ms.sh
 	PORT=18083 scripts/redis-ms.sh
 

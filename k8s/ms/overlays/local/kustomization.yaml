@@ -6,6 +6,9 @@ images:
   - name: flux-books
     newName: flux-books
     newTag: local
+  - name: flux-members
+    newName: flux-members
+    newTag: local
   - name: flux-loans
     newName: flux-loans
     newTag: local

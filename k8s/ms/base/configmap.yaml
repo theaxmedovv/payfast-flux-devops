@@ -1,4 +1,4 @@
-# books va loans servislari uchun umumiy sozlamalar (D-41, D-42).
+# books, members va loans servislari uchun umumiy sozlamalar (D-41, D-42, D-44).
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -33,3 +33,4 @@ data:
   # Servislar bir-birini gateway'ning ichki Service'i orqali chaqiradi (ommaviy emas).
   BOOKS_SERVICE_URL: http://gateway-internal:8081
   LOANS_SERVICE_URL: http://gateway-internal:8081
+  MEMBERS_SERVICE_URL: http://gateway-internal:8081

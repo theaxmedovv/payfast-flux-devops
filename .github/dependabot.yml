@@ -11,6 +11,11 @@ updates:
     open-pull-requests-limit: 5
     labels: [dependencies]
   - package-ecosystem: composer
+    directory: /services/members
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+    labels: [dependencies]
+  - package-ecosystem: composer
     directory: /services/loans
     schedule: { interval: weekly }
     open-pull-requests-limit: 5
@@ -21,6 +26,10 @@ updates:
     labels: [dependencies]
   - package-ecosystem: docker
     directory: /services/books
+    schedule: { interval: weekly }
+    labels: [dependencies]
+  - package-ecosystem: docker
+    directory: /services/members
     schedule: { interval: weekly }
     labels: [dependencies]
   - package-ecosystem: docker

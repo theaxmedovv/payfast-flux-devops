@@ -3,7 +3,7 @@
 #   1) nginx /health/live ni PHP-FPM siz o'zi javoblaydi (Compose shabloni va Kubernetes ConfigMap'da).
 #   2) php-fpm konteynerida preStop bor, va u nginx'nikidan uzoqroq.
 #   3) app podida va Compose app servisida DNS timeout/attempts qisqartirilgan.
-#   4) mikroservislar (books, loans, gateway) uchun xuddi shunday, gateway ConfigMap shablon bilan mos.
+#   4) mikroservislar (books, members, loans, gateway) uchun xuddi shunday, gateway ConfigMap shablon bilan mos.
 set -eu
 cd "$(dirname "$0")/.."
 fail=0
@@ -41,7 +41,7 @@ check "Compose ms: dns_opt timeout:1" has docker-compose.microservices.yml 'dns_
 cm_body="$(sed -n '/^  default.conf.template: |$/,$p' k8s/ms/base/gateway-configmap.yaml | sed '1d; s/^    //')"
 check "Kubernetes gateway ConfigMap shablon bilan bir xil" test "$cm_body" = "$(cat gateway/default.conf.template)"
 
-for svc in books loans; do
+for svc in books members loans; do
     f="k8s/ms/base/$svc-deployment.yaml"
     check "Kubernetes $svc: dnsConfig timeout" has "$f" 'name: timeout, value: "1"'
     check "Kubernetes $svc: dnsConfig attempts" has "$f" 'name: attempts, value: "1"'
