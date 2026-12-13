@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Member;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 class MemberService
@@ -66,12 +67,23 @@ class MemberService
         }
     }
 
-    /** Kompensatsiya: o'chirish bajarilmadi, a'zo avvalgi holatiga qaytadi. */
+    /**
+     * Kompensatsiya: o'chirish bajarilmadi, a'zo avvalgi holatiga qaytadi. Qaytarish o'zi yiqilsa, asl xato yo'qolmasligi
+     * uchun u yutiladi va critical log yoziladi (a'zo "deleting" holatida qoladi: qo'lda tuzatiladi, D-44).
+     */
     private function restore(int $memberId, string $status): void
     {
-        Member::query()
-            ->whereKey($memberId)
-            ->where('status', Member::STATUS_DELETING)
-            ->update(['status' => $status]);
+        try {
+            Member::query()
+                ->whereKey($memberId)
+                ->where('status', Member::STATUS_DELETING)
+                ->update(['status' => $status]);
+        } catch (Throwable $e) {
+            Log::critical("members: a'zo holatini qaytarib bo'lmadi, 'deleting' holatida qoldi", [
+                'member_id' => $memberId,
+                'status' => $status,
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 }
