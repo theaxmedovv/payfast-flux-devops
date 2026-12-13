@@ -196,7 +196,7 @@ Mahalliy tekshiruv: `docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v
 | [SECURITY.md](SECURITY.md) | Zaiflik haqida xabar berish, sirlar siyosati, ma'lum cheklovlar |
 | [CHANGELOG.md](CHANGELOG.md) | Versiyalar bo'yicha o'zgarishlar |
 | [docs/report.md](docs/report.md) | Yakuniy hisobot va auditor checklist |
-| [docs/decisions.md](docs/decisions.md) | Arxitektura qarorlari (D-01..D-42) |
+| [docs/decisions.md](docs/decisions.md) | Arxitektura qarorlari (D-01..D-43) |
 | [docs/experiments.md](docs/experiments.md) | E1-E6 sinov natijalari |
 | [docs/bugs.md](docs/bugs.md) | Bug jurnali |
 | [docs/devops.md](docs/devops.md) | Konveyer, deploy, kuzatuv |

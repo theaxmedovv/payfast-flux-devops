@@ -56,6 +56,7 @@ Oqibatlar: ...
 | D-40 | CI bekor qilish faqat PR'larda | Qabul qilingan |
 | D-41 | Ikki servisga bo'lish: books va loans | Qabul qilingan |
 | D-42 | Mikroservislar uchun k8s va CI: alohida namespace, job nomlari o'zgarmaydi | Qabul qilingan |
+| D-43 | Redis: kesh va umumiy tezlik cheklovi, o'chganda zaxira kesh (circuit) | Qabul qilingan |
 
 ---
 
@@ -395,3 +396,11 @@ Kontekst: D-41 dan keyin books va loans uchun manifest va CI kerak. Ruleset `sec
 Qaror: manifestlar `k8s/ms/` ostida, namespace `library-ms`; monolit `library` da o'zgarishsiz. Servis pod'larida faqat php-fpm, kirish alohida gateway Deployment'ida (Nginx). Ichki 8081 porti alohida `gateway-internal` Service'ida, ommaviy Service NodePort bo'lganda ham tashqariga chiqmaydi. CI job nomlari o'zgarmaydi; matritsa o'rniga har job ichida ketma-ket qadamlar (monolit, books, loans), k8s-kind bitta klasterda ikkala namespace'ni deploy qiladi.
 Muqobillar: har servisga alohida CI job (ruleset'ni yangilash kerak bo'ladi); matritsa (job nomi `test (books)` ko'rinishida o'zgaradi va majburiy check yo'qoladi); monolitni olib tashlash (v1.0.0 yo'li tekshirilmay qoladi).
 Oqibatlar: CI uzoqroq ishlaydi (monolit va ikki servis ketma-ket); gateway ConfigMap shablonning nusxasi, drift `scripts/check-config.sh` bilan ushlanadi; db StatefulSet ikki namespace'da takrorlanadi.
+
+## D-43 — Redis: kesh va umumiy tezlik cheklovi
+Sana: 2026-12-13 · Holat: Qabul qilingan · Muallif: Mirzohid
+
+Kontekst: D-31 da tezlik cheklovi har replikaning o'z fayl keshida edi, shuning uchun ikki replikada haqiqiy chegara ikki baravar bo'lardi. Mikroservislarda (D-41) har servis 2 replikada ishlaydi.
+Qaror: faqat mikroservis variantida kesh va tezlik cheklovi Redis'da (`redis:7-alpine`, parol, saqlash o'chirilgan, 64 MB, `allkeys-lru`). Klient `predis` (PHP kengaytmasi kerak emas, image o'zgarmaydi). Redis o'chsa ilova yiqilmasligi uchun `resilient` kesh drayveri: `redis` yoki `file`. Laravel'ning `failover` drayveri har amalda Redis'ni qayta urinadi; tezlik cheklovi bir so'rovda bir necha amal qiladi, Compose'da Redis o'chiq bo'lganda har so'rov ~5 s ketdi. Shuning uchun `App\Support\ResilientCacheStore`: Redis xato bergach 10 s (`REDIS_CIRCUIT_SECONDS`) chetlab o'tiladi, holat konteyner/pod ichidagi faylda. `/health` ga `checks.cache` qo'shildi (`ok`, `degraded`, `local`), u tayyorlikka ta'sir qilmaydi: readiness faqat bazaga bog'liq (D-19). Monolit o'zgarmadi.
+Muqobillar: Laravel `failover` drayveri o'zi (har so'rovda sekinlashadi, o'lchandi); Redis o'chganda 503 qaytarish (kitob va a'zo o'qish ishlamay qolardi); Redis Sentinel/Cluster (bitta kutubxona uchun ortiqcha).
+Oqibatlar: Redis o'chiq bo'lganda cheklov vaqtincha replika bo'yicha bo'ladi (D-31 dagidek), bir so'rov ~1 s sekinroq (timeout 1 s), circuit ochilgach sekinlashmaydi; Redis qayta ishga tushganda hisoblagichlar yo'qoladi (saqlash yo'q); `REDIS_PASSWORD` Secret'da (`openssl rand`), `.env.example` da `change-me`; Redis bitta replika (HA yo'q).

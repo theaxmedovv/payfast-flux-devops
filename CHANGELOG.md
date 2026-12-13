@@ -8,6 +8,7 @@ Format: Conventional Commits sarlavhalaridan olingan (`git log`). Raqamlar issue
 
 - **microservices**: `books` va `loans` servislari (`services/`), gateway (`gateway/`) va `docker-compose.microservices.yml`; qaror D-41, tavsif `docs/microservices.md`. Monolit o'zgarishsiz.
 - **k8s**: mikroservislar manifestlari (`k8s/ms/`, namespace `library-ms`), `make ms-kind-up`, `scripts/smoke-ms.sh`; qaror D-42.
+- **redis**: mikroservislarda kesh va umumiy tezlik cheklovi Redis'da (Compose va k8s), Redis o'chganda zaxira fayl keshi (`ResilientCacheStore`), `/health` da `checks.cache`, `scripts/redis-ms.sh`; qaror D-43.
 - **ci**: `test` books va loans testlarini, `docker-build` ularning image'larini, `k8s-kind` ikkala deploy'ni ham tekshiradi; job nomlari o'zgarmagan; Dependabot servislarni ham kuzatadi.
 
 ### Hujjatlar
