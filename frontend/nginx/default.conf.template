@@ -1,6 +1,7 @@
 # Frontend (D-45): statik React ilovasi va API'ga teskari proksi.
 # Brauzer faqat shu originga murojaat qiladi (/api va /health), shuning uchun CORS kerak emas.
 # ${API_UPSTREAM}: monolit (http://host.docker.internal:8080) yoki mikroservislar gateway'i (...:18090).
+# Oxirida "/" yoki yo'l bo'lmasligi kerak: regex lokatsiyada proxy_pass URI qismini qabul qilmaydi.
 # Konteyner ishga tushganda nginx shu manzilni bir marta aniqlaydi (host topilmasa nginx ishga tushmaydi).
 
 server {

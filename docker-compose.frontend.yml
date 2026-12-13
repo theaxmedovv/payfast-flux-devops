@@ -7,6 +7,7 @@
 #   PowerShell'da:
 #     $env:API_UPSTREAM = "http://host.docker.internal:18090"; docker compose -f docker-compose.frontend.yml up -d --build
 #
+# API_UPSTREAM oxirida "/" bo'lmasin (aks holda nginx ishga tushmaydi: docs/frontend.md).
 # Oyna: http://localhost:3000 (FRONTEND_PORT). Kirish uchun backend'dagi API_TOKEN kerak.
 name: flux-ui
 

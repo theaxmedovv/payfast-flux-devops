@@ -19,6 +19,8 @@ Backend manzili `API_UPSTREAM` bilan beriladi (nginx `/api` va `/health` so'rovl
 | Monolit (`docker compose up`) | berilmasa `http://host.docker.internal:${NGINX_PORT:-8080}`; `.env` da `NGINX_PORT=18080` bo'lsa, 18080 o'zi olinadi |
 | Mikroservislar (`docker-compose.microservices.yml`) | `http://host.docker.internal:18090` |
 
+Qiymat `sxema://host:port` ko'rinishida, oxirida `/` va yo'l qismisiz yoziladi: nginx regex lokatsiyada `proxy_pass` ga URI qismini qabul qilmaydi, shuning uchun `http://host.docker.internal:18090/` bilan konteyner `"proxy_pass" cannot have URI part` xatosi bilan to'xtaydi (real ishga tushirishda ko'rilgan). Host topilmasa ham (`host not found in upstream`) konteyner ishga tushmaydi; sabab `docker logs flux-ui-web-1` da.
+
 ```powershell
 $env:API_UPSTREAM = "http://host.docker.internal:18090"
 docker compose -f docker-compose.frontend.yml up -d --build
@@ -75,7 +77,7 @@ Texnologiyalar: React 19, React Router 7 (deklarativ rejim), TanStack Query 5, T
 - **So'rovlar soni.** API daqiqasiga 60 so'rov bilan cheklangan (`API_RATE_LIMIT`), shuning uchun TanStack Query: kesh 30 s yangi, oyna fokusida qayta so'ramaydi, faqat tarmoq xatosi va 502/504 qayta uriniladi (2 martagacha); 429 va 4xx qayta urinilmaydi. Har o'zgartirishdan keyin ro'yxatlar yangilanadi.
 - **Nomlar.** Berilma javobida kitob va a'zo nomi yo'q (faqat `book_id`, `member_id`). Ro'yxatdagi identifikatorlar uchun bitta `per_page=100` so'rovi, topilmaganlar uchun ko'pi bilan 10 ta `GET /{id}`; topilmasa "Kitob #12" ko'rsatiladi.
 - **Dialoglar** native `<dialog>` + `showModal()`: fokus tuzog'i, Esc va orqa fonni inert qilishni brauzerning o'zi beradi. So'rov ketayotganda Esc va tashqariga bosish dialogni yopmaydi.
-- **Tanlagichlar.** Kitob serverda qidiriladi (`?q=`), nusxasi yo'q kitob tanlanmaydi. A'zolar ro'yxatida qidiruv yo'q, shuning uchun birinchi 100 tasi mijozda filtrlanadi, raqam kiritilsa `GET /members/{id}` bilan topiladi; bloklangan a'zo tanlanmaydi.
+- **Tanlagichlar.** Kitob serverda qidiriladi (`?q=`, 250 ms kechikish bilan, 8 tagacha natija); nusxasi yo'q kitob tanlanmaydi. A'zolar ro'yxatida qidiruv yo'q, shuning uchun birinchi 100 tasi mijozda ism, email, telefon yoki ID bo'yicha filtrlanadi; ro'yxatda yo'q a'zoni ID raqamini yozib topish mumkin (`GET /members/{id}`). Kitob berish dialogida bloklangan a'zo "Bloklangan" belgisi bilan ko'rinadi, ammo tanlanmaydi.
 
 ## Xatolarni ko'rsatish
 
@@ -97,7 +99,7 @@ Sarlavhadagi belgi `/health` ni har 30 s so'raydi: "API ishlayapti", "API qisman
 - Token `sessionStorage` da (yoki foydalanuvchi tanlasa `localStorage` da). `localStorage` XSS bo'lsa o'qiladi; shu sababli belgi standart holatda o'chiq, CSP esa tashqi skriptni to'sadi. React matnni o'zi escape qiladi, `dangerouslySetInnerHTML` ishlatilmagan.
 - API tokeni bitta umumiy (rolsiz) token: interfeysda foydalanuvchi yoki huquq tushunchasi yo'q. Bu backend'ning D-11 qaroridan keladi.
 - nginx faqat HTTP beradi. Internetga chiqarishda oldida TLS tugatuvchi (ingress yoki reverse proxy) bo'lishi kerak; aks holda token ochiq yuboriladi.
-- `API_UPSTREAM` qiymatini Compose beradi; nginx konteyner ishga tushganda uni bir marta aniqlaydi. Manzil topilmasa konteyner ishga tushmaydi.
+- `API_UPSTREAM` qiymatini Compose beradi; nginx konteyner ishga tushganda uni bir marta aniqlaydi. Manzil topilmasa yoki oxirida `/` bo'lsa konteyner ishga tushmaydi.
 
 ## Testlar
 
@@ -142,7 +144,7 @@ Brauzerdagi tekshiruv sakkizta kamchilikni ochdi; hammasi tuzatildi:
 | Kitob berish dialogida tanlagich ro'yxati cheksiz cho'zilgan, tugmalar pastga tushib ketgan | ro'yxat balandligi cheklandi (o'zi aylantiriladi); brauzerda qayta ko'rildi |
 | Bosh sahifada API javob bermaganda "Kechikkan berilma yo'q" deb noto'g'ri aytilgan | xato holatida "Ro'yxat yuklanmadi."; birlik testi qo'shildi (brauzerda qayta tekshirilmadi) |
 | `/health` ning 502 javobi "kutilmagan javob. Proksi sozlamasini tekshiring" deb tushuntirilgan | 2xx bo'lmagan javob oddiy HTTP xatosi (`HTTP_502`) bo'ldi; birlik testi qo'shildi (brauzerda qayta tekshirilmadi) |
-| Bosh sahifadagi kechikkan berilmalar jadvalida doim bo'sh "Qaytarilgan" ustuni joy olgan, "Qaytarish" tugmasi ko'rinmagan | ustun yashirildi; brauzerda qayta ko'rildi |
+| Bosh sahifadagi kechikkan berilmalar jadvalida hech qachon to'lmaydigan "Qaytarilgan" ustuni joy olgan, "Qaytarish" tugmasini ko'rish uchun jadvalni yonga aylantirish kerak bo'lgan | ustun yashirildi; brauzerda qayta ko'rildi |
 | Telefon kengligida (375 px) holat filtri o'ng tomondan kesilgan | filtr to'liq kenglikda va siqiladi; o'lchandi: 343 px, sig'adi |
 | Telefon kengligida faol menyu bandi ko'rinmay qolgan | menyu faol bandga aylantiriladi; o'lchandi: to'liq ko'rinadi |
 
