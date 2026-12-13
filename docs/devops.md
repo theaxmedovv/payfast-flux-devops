@@ -9,8 +9,8 @@ Fayl: `.github/workflows/ci.yml`. Ishga tushadi: `pull_request` va `main` ga `pu
 | Job | Vazifa | Yiqilsa |
 |---|---|---|
 | `secret-scan` | gitleaks CLI butun git tarixida (`.gitleaks.toml`) | PR birlashtirilmaydi |
-| `test` | PostgreSQL 16 servisi, PHP 8.3, Pint (`--test`), `php artisan test`, JUnit artifact | PR birlashtirilmaydi |
-| `docker-build` | `production` target build, imidj tekshiruvi (root emas, `.env` va `tests` yo'q), artifact; faqat `main` ga push'da GHCR'ga yuklanadi | PR birlashtirilmaydi |
+| `test` | PostgreSQL 16 servisi, PHP 8.3, Pint (`--test`), `php artisan test`, JUnit artifact; frontend: `docker build --target test frontend` (tur tekshiruvi, build, ESLint, Vitest; Node o'rnatilmaydi) | PR birlashtirilmaydi |
+| `docker-build` | `production` target build, imidj tekshiruvi (root emas, `.env` va `tests` yo'q), artifact; frontend imidji: root emas, SPA yo'llari, API proksisi (upstream yo'q bo'lsa 502); faqat `main` ga push'da GHCR'ga yuklanadi | PR birlashtirilmaydi |
 | `k8s-kind` | imidjni artifact'dan oladi, kubeconform, kind klaster, tasodifiy Secret, migratsiya Job, rollout, 3 ta tayyor replika, smoke test | PR birlashtirilmaydi |
 
 `release.yml`: `v*.*.*` tegi push qilinganda imidj `ghcr.io/<owner>/<repo>:<versiya>` bilan yuklanadi va `gh release create --generate-notes` bilan Release yaratiladi.

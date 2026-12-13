@@ -58,6 +58,7 @@ Oqibatlar: ...
 | D-42 | Mikroservislar uchun k8s va CI: alohida namespace, job nomlari o'zgarmaydi | Qabul qilingan |
 | D-43 | Redis: kesh va umumiy tezlik cheklovi, o'chganda zaxira kesh (circuit) | Qabul qilingan |
 | D-44 | A'zolar alohida servis: advisory qulf, ikki bosqichli o'chirish | Qabul qilingan |
+| D-45 | React veb-interfeysi: alohida ilova, bitta origin (nginx proksi), Compose'da | Qabul qilingan |
 
 ---
 
@@ -418,3 +419,11 @@ Qaror: ajratish mumkin va bajarildi: `services/members` a'zolar jadvali, CRUD, b
 - Gateway: `/api/v1/members/{id}/loans` va `/fines` loans'ga, qolgan `/api/v1/members...` members'ga boradi.
 Muqobillar: a'zo ma'lumotini loans'da nusxalash (sinxronlash va bloklash kechikishi bilan eskirgan holat xavfi); a'zoni loans bilan qoldirish (brifga zid); ikki fazali commit yoki saga/outbox (bitta kutubxona uchun ortiqcha).
 Oqibatlar: har berish uchun bitta qo'shimcha ichki HTTP chaqiruv (a'zo holati) va qulf ostida HTTP; members o'chiq bo'lsa berish 503 (a'zo kartochkasi esa loans'siz ishlaydi, `active_loans_count` null); o'chirish jarayoni uzilsa a'zo `deleting` holatida qolishi mumkin (qo'lda tuzatiladi); barcha servislar hamon bitta bazada; Compose'da migratsiyalar ketma-ket (books, members, loans).
+
+## D-45 — React veb-interfeysi
+Sana: 2026-12-13 · Holat: Qabul qilingan · Muallif: Muhammadjon
+
+Kontekst: API tayyor edi, unga faqat D-30 dagi bitta HTML sahifali konsol (Blade) bor edi. Qidiruv, sahifalash, formalar, a'zo kartochkasi va jarimalar uchun to'liq veb-interfeys kerak bo'ldi. Backend (monolit ham, mikroservislar ham) bir xil REST kontraktini beradi.
+Qaror: `frontend/` ichida alohida React ilovasi (React 19, TypeScript, Vite, React Router, TanStack Query), backend o'zgarmaydi. Brauzer faqat frontend originiga murojaat qiladi; production'da nginx `/api` va `/health` ni `API_UPSTREAM` ga proksilaydi (dev'da Vite shuni qiladi), shuning uchun backend'ga CORS qo'shilmadi. Alohida `docker-compose.frontend.yml`: backend'ning qaysi variantiga ulanishi `API_UPSTREAM` bilan tanlanadi, ikkala Compose loyihasiga tegmaydi. Image ko'p bosqichli: `build`, `test` (tur tekshiruvi, ESLint, Vitest) va root'siz nginx `production`. CI'da Node o'rnatilmaydi: `test` job'i `docker build --target test frontend` ni, `docker-build` job'i production image'ni tekshiradi; job nomlari o'zgarmadi (D-42). Token tashqi omborda (`sessionStorage`, "eslab qolish" belgilansa `localStorage`); 401 kelsa tozalanadi. API chegarasi daqiqasiga 60 so'rov bo'lgani uchun kesh 30 s, fokusda qayta so'rash yo'q, faqat tarmoq xatosi va 502/504 qayta uriniladi. CSS qo'lda yozilgan, UI kutubxonasi yo'q.
+Muqobillar: konsolni kengaytirish (Blade va bitta fayldagi JS, forma va holat boshqaruvi uchun qulay emas); Next.js yoki boshqa SSR (server va Node ish vaqti qo'shiladi, API allaqachon bor); backend'ga CORS qo'shib frontend'ni boshqa originda ishlatish (token va sozlama yuzasi kengayadi, nginx proksisi bunga hojat qoldirmaydi); frontend'ni Laravel image'iga qo'shish (ikki texnologiya bitta image'da, CI va build ajratilmaydi); UI kutubxonasi (bog'liqlik va CSP muammolari, ilova kichik).
+Oqibatlar: yangi texnologiya (Node/npm) qo'shildi, Dependabot `/frontend` ni ham kuzatadi (npm va docker); API tokeni umumiy bo'lgani uchun interfeysda foydalanuvchi va huquq tushunchasi yo'q (D-11); token brauzerda saqlanadi, `localStorage` XSS'ga ochiq, CSP bunga qarshi himoya; nginx faqat HTTP beradi, internetda TLS tugatuvchi kerak; a'zolar ro'yxatida qidiruv va umumiy jarimalar ro'yxati API'da yo'q, interfeys buni mijozda aylanib o'tadi (`docs/frontend.md`); Kubernetes uchun frontend manifesti yozilmadi; GitHub Actions'dagi yangi qadamlar mahalliy Docker'da tekshirildi, ammo Actions'da hali ishlamagan.

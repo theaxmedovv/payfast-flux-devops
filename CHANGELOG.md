@@ -11,6 +11,12 @@ Format: Conventional Commits sarlavhalaridan olingan (`git log`). Raqamlar issue
 - **redis**: mikroservislarda kesh va umumiy tezlik cheklovi Redis'da (Compose va k8s), Redis o'chganda zaxira fayl keshi (`ResilientCacheStore`), `/health` da `checks.cache`, `scripts/redis-ms.sh`; qaror D-43.
 - **members**: a'zolar alohida servis (`services/members`): berish a'zo qulfi advisory qulfga o'tdi, a'zo holati members'dan o'qiladi, o'chirish ikki bosqichli (`deleting`) va kompensatsiyali; gateway, Compose, k8s, CI va smoke yangilandi; qaror D-44.
 - **ci**: `test` books, members va loans testlarini, `docker-build` ularning image'larini, `k8s-kind` hamma deploy'ni ham tekshiradi; job nomlari o'zgarmagan; Dependabot servislarni ham kuzatadi.
+- **frontend**: React veb-interfeysi (`frontend/`): kitoblar, a'zolar, kitob berish va qaytarish, jarimalar, bosh sahifa va tizim holati; nginx `/api` va `/health` ni backend'ga proksilaydi (CORS kerak emas), `docker-compose.frontend.yml`, `make frontend-up|down|test`; monolit va mikroservislar bilan ishlaydi; qaror D-45, tavsif `docs/frontend.md`.
+- **ci**: `test` frontend'ni (tur tekshiruvi, build, ESLint, Vitest) Docker ichida tekshiradi, `docker-build` frontend image'ini tekshiradi va `main` da GHCR'ga yuklaydi; job nomlari o'zgarmagan; Dependabot `/frontend` (npm, docker) ni kuzatadi.
+
+### Tuzatilgan
+
+- **ci**: "Image artifact (members)" qadami `image-members.tar` o'rniga `image-loans.tar` ni yuklab yuborardi, shuning uchun `k8s-kind` dagi `docker load` yiqilardi (#65).
 
 ### Hujjatlar
 
