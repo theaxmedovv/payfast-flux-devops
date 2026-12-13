@@ -213,7 +213,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: image-members
-          path: ${{ runner.temp }}/image-loans.tar
+          path: ${{ runner.temp }}/image-members.tar
           retention-days: 3
       - name: Image artifact (loans)
         uses: actions/upload-artifact@v7
