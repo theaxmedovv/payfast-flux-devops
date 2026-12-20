@@ -125,7 +125,7 @@ Hammasi `node:22-alpine` va Docker ichida bajarildi.
 | `scripts/check-config.sh` | 29 ta tekshiruv o'tdi (frontend uchun 5 ta qo'shildi) |
 | `actionlint` (1.7.7) | `ci.yml` xatosiz |
 
-Brauzerda (Claude desktop ilovasidagi ichki brauzer, Chromium) mikroservis stekiga (gateway `:18090`) qarshi qo'lda tekshirildi. Haqiqiy tokenni brauzerga yozmaslik uchun vaqtinchalik sinov konteyneri nginx'da `Authorization` sarlavhasini o'zi qo'shdi (bu sozlama repoda yo'q); kirish formasiga ixtiyoriy qiymat kiritildi.
+Brauzerda (Chromium) mikroservis stekiga (gateway `:18090`) qarshi qo'lda tekshirildi. Haqiqiy tokenni brauzerga yozmaslik uchun vaqtinchalik sinov konteyneri nginx'da `Authorization` sarlavhasini o'zi qo'shdi (bu sozlama repoda yo'q); kirish formasiga ixtiyoriy qiymat kiritildi.
 
 - Kirish: noto'g'ri token ("Token noto'g'ri..."), eskirgan token ("Sessiya tugadi", ombor tozalandi), himoyalangan sahifaga to'g'ridan-to'g'ri kirish kirish sahifasiga yo'naltiradi.
 - Bosh sahifa: sonlar API bilan mos (27 kitob, 7 a'zo, aktiv va kechikkan berilmalar), kechikkan jadval, tizim holati.
