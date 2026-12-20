@@ -1,4 +1,4 @@
-# Mikroservis varianti (D-41): books va loans servislari, bitta gateway.
+# Mikroservis varianti (D-41, D-44): books, members va loans servislari, bitta gateway.
 # Monolit stekidan (docker-compose.yml) alohida loyiha, port va baza bilan ishlaydi:
 #   docker compose -f docker-compose.microservices.yml up -d --build
 # Manzil: http://localhost:${MS_PORT:-18090}/
@@ -6,6 +6,11 @@ name: flux-ms
 
 x-service: &service
   env_file: .env
+  # Kesh va tezlik cheklovi Redis'da; Redis o'chsa zaxira fayl keshiga o'tiladi (D-43).
+  environment:
+    CACHE_STORE: resilient
+    REDIS_CLIENT: predis
+    REDIS_HOST: redis
   # O'chiq db nomini hal qilish uzoq oladi; qisqa timeout 503 ni tez qaytaradi (D-38, B-05).
   dns_opt: ["timeout:1", "attempts:1"]
   networks: [backend]
@@ -28,6 +33,20 @@ services:
     networks: [backend]
     restart: unless-stopped
 
+  # Faqat kesh va umumiy tezlik cheklovi: saqlash (RDB/AOF) o'chirilgan, xotira cheklangan.
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?REDIS_PASSWORD .env da yo'q (make env)}", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [backend]
+    restart: unless-stopped
+
   books-migrate:
     build: { context: services/books, target: production }
     image: flux-books:local
@@ -38,13 +57,24 @@ services:
     networks: [backend]
     restart: "no"
 
+  # Migratsiyalar ketma-ket: ular bitta baza va bitta migrations jadvalidan foydalanadi.
+  members-migrate:
+    build: { context: services/members, target: production }
+    image: flux-members:local
+    command: php artisan migrate --force
+    env_file: .env
+    depends_on:
+      books-migrate: { condition: service_completed_successfully }
+    networks: [backend]
+    restart: "no"
+
   loans-migrate:
     build: { context: services/loans, target: production }
     image: flux-loans:local
     command: php artisan migrate --force
     env_file: .env
     depends_on:
-      books-migrate: { condition: service_completed_successfully }
+      members-migrate: { condition: service_completed_successfully }
     networks: [backend]
     restart: "no"
 
@@ -53,6 +83,12 @@ services:
     image: flux-books:local
     depends_on:
       books-migrate: { condition: service_completed_successfully }
+
+  members:
+    <<: *service
+    image: flux-members:local
+    depends_on:
+      members-migrate: { condition: service_completed_successfully }
 
   loans:
     <<: *service
@@ -67,12 +103,14 @@ services:
       - "${MS_PORT:-18090}:80"
     environment:
       BOOKS_FPM_HOST: books
+      MEMBERS_FPM_HOST: members
       LOANS_FPM_HOST: loans
-      NGINX_ENVSUBST_FILTER: "^(BOOKS|LOANS)_"
+      NGINX_ENVSUBST_FILTER: "^(BOOKS|MEMBERS|LOANS)_"
     volumes:
       - ./gateway/default.conf.template:/etc/nginx/templates/default.conf.template:ro
     depends_on:
       - books
+      - members
       - loans
     networks:
       frontend: {}
@@ -80,8 +118,8 @@ services:
         aliases: [gateway]
     restart: unless-stopped
 
-  # Testlar: `docker compose -f docker-compose.microservices.yml --profile test run --rm test-books` va test-loans.
-  # Ketma-ket ishga tushiring: ikkalasi bitta library_test bazasidan foydalanadi.
+  # Testlar: `docker compose -f docker-compose.microservices.yml --profile test run --rm test-books` (test-members, test-loans).
+  # Ketma-ket ishga tushiring: hammasi bitta library_test bazasidan foydalanadi.
   test-books:
     profiles: ["test"]
     build: { context: services/books, target: test }
@@ -97,6 +135,15 @@ services:
       CACHE_STORE: array
       SESSION_DRIVER: array
       LOG_CHANNEL: "null"
+    depends_on:
+      db: { condition: service_healthy }
+    networks: [backend]
+
+  test-members:
+    profiles: ["test"]
+    build: { context: services/members, target: test }
+    image: flux-members:test
+    environment: *test-env
     depends_on:
       db: { condition: service_healthy }
     networks: [backend]

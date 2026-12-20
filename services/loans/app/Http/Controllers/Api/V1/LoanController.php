@@ -7,8 +7,9 @@ use App\Http\Requests\IssueLoanRequest;
 use App\Http\Resources\FineResource;
 use App\Http\Resources\LoanResource;
 use App\Models\Loan;
-use App\Models\Member;
 use App\Services\LoanService;
+use App\Services\MembersClient;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -16,7 +17,10 @@ use Illuminate\Validation\Rule;
 
 class LoanController extends Controller
 {
-    public function __construct(private readonly LoanService $loans) {}
+    public function __construct(
+        private readonly LoanService $loans,
+        private readonly MembersClient $members,
+    ) {}
 
     /**
      * FR-7: ?status=active|returned|overdue (kechikkan = qaytarilmagan va muddati Toshkent sanasidan oldin).
@@ -71,15 +75,18 @@ class LoanController extends Controller
     /**
      * A'zoning berilmalari.
      */
-    public function forMember(Request $request, Member $member): AnonymousResourceCollection
+    public function forMember(Request $request, int $member): AnonymousResourceCollection
     {
+        // A'zo members servisida: yo'q bo'lsa, avvalgidek 404.
+        $this->members->find($member) ?? throw new ModelNotFoundException;
+
         $params = $request->validate([
             'page' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
 
         return LoanResource::collection(
-            $member->loans()->orderBy('id')->paginate((int) ($params['per_page'] ?? 20))->withQueryString(),
+            Loan::query()->where('member_id', $member)->orderBy('id')->paginate((int) ($params['per_page'] ?? 20))->withQueryString(),
         );
     }
 }

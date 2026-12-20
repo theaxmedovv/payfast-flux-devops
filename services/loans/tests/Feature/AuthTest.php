@@ -13,12 +13,13 @@ class AuthTest extends TestCase
     public function test_t17_nfr9_requires_valid_token_on_api_endpoints(): void
     {
         $endpoints = [
-            ['GET', '/api/v1/members'],
-            ['POST', '/api/v1/members'],
-            ['GET', '/api/v1/members'],
             ['GET', '/api/v1/loans'],
             ['POST', '/api/v1/loans'],
             ['POST', '/api/v1/loans/1/return'],
+            ['GET', '/api/v1/members/1/loans'],
+            ['GET', '/api/v1/members/1/fines'],
+            ['GET', '/api/v1/internal/loans/by-member/1'],
+            ['GET', '/api/v1/internal/loans/by-member/1/for-deletion'],
             ['POST', '/api/v1/fines/1/pay'],
         ];
 
@@ -30,6 +31,6 @@ class AuthTest extends TestCase
             $this->withToken('noto-g-ri-token')->json($method, $uri)->assertStatus(401);
         }
 
-        $this->api()->getJson('/api/v1/members')->assertOk();
+        $this->api()->getJson('/api/v1/loans')->assertOk();
     }
 }

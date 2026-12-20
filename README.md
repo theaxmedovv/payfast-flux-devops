@@ -50,12 +50,24 @@ curl.exe http://localhost:8080/health
 
 ## Mikroservis varianti
 
-Monolit bilan bir qatorda ikki servisli variant bor: `books` va `loans`, bitta gateway orqali (D-41, [docs/microservices.md](docs/microservices.md)). Alohida Compose loyihasi, porti (18090) va bazasi bor, monolit steki bilan to'qnashmaydi:
+Monolit bilan bir qatorda uch servisli variant bor: `books`, `members` va `loans`, bitta gateway orqali (D-41, D-44, [docs/microservices.md](docs/microservices.md)). Alohida Compose loyihasi, porti (18090) va bazasi bor, monolit steki bilan to'qnashmaydi:
 
 ```bash
 docker compose -f docker-compose.microservices.yml up -d --build
 curl -s http://localhost:18090/health
 ```
+
+## Veb-interfeys (React)
+
+`frontend/` da API uchun React ilovasi bor: kitoblar, a'zolar, kitob berish va qaytarish, jarimalar (D-45, [docs/frontend.md](docs/frontend.md)). Backend'ning ikkala varianti bilan ishlaydi. Alohida Compose loyihasi, port 3000; backend manzili `API_UPSTREAM` bilan beriladi (berilmasa monolit, `.env` dagi `NGINX_PORT` bo'yicha):
+
+```bash
+docker compose -f docker-compose.frontend.yml up -d --build
+# mikroservislar bilan:
+API_UPSTREAM=http://host.docker.internal:18090 docker compose -f docker-compose.frontend.yml up -d --build
+```
+
+Oyna: http://localhost:3000 , kirish uchun `.env` dagi `API_TOKEN`. Shuningdek: `make frontend-up`, `make frontend-down`, `make frontend-test` (tur tekshiruvi, ESLint va testlar Docker ichida; Node o'rnatish shart emas).
 
 ## API
 
@@ -180,8 +192,8 @@ kubectl kustomize k8s/overlays/ci | kubeconform -strict -summary -ignore-missing
 | Job | Nima qiladi |
 |---|---|
 | `secret-scan` | `gitleaks` (rasmiy Docker image) butun git tarixini tekshiradi; sozlama `.gitleaks.toml` |
-| `test` | PostgreSQL 16 service, `composer validate`, `pint --test`, `php artisan test`, `junit.xml` artifact |
-| `docker-build` | Production image build, root emasligi va `.env` yo'qligi tekshiriladi; `main` ga push bo'lsa `ghcr.io/<repo>:<sha>` ga yuklanadi |
+| `test` | PostgreSQL 16 service, `composer validate`, `pint --test`, `php artisan test`, `junit.xml` artifact; frontend: tur tekshiruvi, build, ESLint va Vitest (`docker build --target test frontend`) |
+| `docker-build` | Production image build, root emasligi va `.env` yo'qligi tekshiriladi (frontend image'i uchun root emasligi, SPA yo'llari va API proksisi); `main` ga push bo'lsa `ghcr.io/<repo>:<sha>` ga yuklanadi |
 | `k8s-kind` | `kubeconform` bilan manifest sxemasi, kind klasterida deploy, 3 replika Ready, `/health` va kitob yaratish smoke testi |
 
 `release.yml` `v*.*.*` tegi push qilinganda image'ni `ghcr.io/<repo>:<versiya>` ga yuklaydi va GitHub Release yaratadi.
@@ -196,11 +208,12 @@ Mahalliy tekshiruv: `docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v
 | [SECURITY.md](SECURITY.md) | Zaiflik haqida xabar berish, sirlar siyosati, ma'lum cheklovlar |
 | [CHANGELOG.md](CHANGELOG.md) | Versiyalar bo'yicha o'zgarishlar |
 | [docs/report.md](docs/report.md) | Yakuniy hisobot va auditor checklist |
-| [docs/decisions.md](docs/decisions.md) | Arxitektura qarorlari (D-01..D-41) |
+| [docs/decisions.md](docs/decisions.md) | Arxitektura qarorlari (D-01..D-45) |
 | [docs/experiments.md](docs/experiments.md) | E1-E6 sinov natijalari |
 | [docs/bugs.md](docs/bugs.md) | Bug jurnali |
 | [docs/devops.md](docs/devops.md) | Konveyer, deploy, kuzatuv |
-| [docs/microservices.md](docs/microservices.md) | Mikroservis varianti (books va loans), natijalar va cheklovlar |
+| [docs/microservices.md](docs/microservices.md) | Mikroservis varianti (books, members, loans), Redis, natijalar va cheklovlar |
+| [docs/frontend.md](docs/frontend.md) | React veb-interfeysi: ishga tushirish, sahifalar, xavfsizlik, testlar, haqiqiy natijalar va cheklovlar |
 | [docs/team-charter.md](docs/team-charter.md), [docs/access.md](docs/access.md), [docs/meetings.md](docs/meetings.md) | Jamoa, kirish huquqlari, uchrashuvlar |
 | [docs/review-checklist.md](docs/review-checklist.md) | Review checklist |
 

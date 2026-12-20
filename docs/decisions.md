@@ -55,6 +55,10 @@ Oqibatlar: ...
 | D-39 | Ruleset: Code Owners review talab qilinmaydi, bypass yo'q | Qabul qilingan |
 | D-40 | CI bekor qilish faqat PR'larda | Qabul qilingan |
 | D-41 | Ikki servisga bo'lish: books va loans | Qabul qilingan |
+| D-42 | Mikroservislar uchun k8s va CI: alohida namespace, job nomlari o'zgarmaydi | Qabul qilingan |
+| D-43 | Redis: kesh va umumiy tezlik cheklovi, o'chganda zaxira kesh (circuit) | Qabul qilingan |
+| D-44 | A'zolar alohida servis: advisory qulf, ikki bosqichli o'chirish | Qabul qilingan |
+| D-45 | React veb-interfeysi: alohida ilova, bitta origin (nginx proksi), Compose'da | Qabul qilingan |
 
 ---
 
@@ -386,3 +390,40 @@ Kontekst: loyihani mikroservis ko'rinishida ko'rsatish kerak. Monolitda `LoanSer
 Qaror: servislar `books` (kitoblar va nusxalar) va `loans` (a'zolar, berilmalar, jarimalar). Chegara a'zo va berilma tomonda, chunki a'zo qulfi, limit va jarima bir bazada qoladi va faqat nusxani band qilish HTTP chaqiruviga aylanadi. Kod monolitdan nusxalab qirqildi (`services/`). Bitta PostgreSQL, jadval egaligi bo'yicha bo'lingan, `loans.book_id` FK'siz. Servislar gateway'ning ichki portida (8081) bir-birini chaqiradi; ommaviy portda `/api/v1/internal` yopiq. Monolit va uning k8s/CI qismi o'zgarishsiz qoladi.
 Muqobillar: har servisga alohida baza (hozir kerak emas, ma'lumot ko'chirish murakkab); 3 servis (members alohida): a'zo qulfi va limit tekshiruvi servislar orasiga chiqib, tranzaksiya murakkablashardi; bitta kod bazasi va rol o'zgaruvchisi (haqiqiy ajratish emas).
 Oqibatlar: berish/qaytarish tranzaksiyasi servislar orasida bo'linadi (kompensatsiya va 503, cheklovlar `docs/microservices.md` da). Kod takrorlanadi (har servisda Laravel). Servislar bir `API_TOKEN` ishlatadi.
+
+## D-42 — Mikroservislar uchun k8s va CI
+Sana: 2026-12-13 · Holat: Qabul qilingan · Muallif: Mirzohid
+
+Kontekst: D-41 dan keyin books va loans uchun manifest va CI kerak. Ruleset `secret-scan`, `test`, `docker-build`, `k8s-kind` nomlarini majburiy qiladi.
+Qaror: manifestlar `k8s/ms/` ostida, namespace `library-ms`; monolit `library` da o'zgarishsiz. Servis pod'larida faqat php-fpm, kirish alohida gateway Deployment'ida (Nginx). Ichki 8081 porti alohida `gateway-internal` Service'ida, ommaviy Service NodePort bo'lganda ham tashqariga chiqmaydi. CI job nomlari o'zgarmaydi; matritsa o'rniga har job ichida ketma-ket qadamlar (monolit, books, loans), k8s-kind bitta klasterda ikkala namespace'ni deploy qiladi.
+Muqobillar: har servisga alohida CI job (ruleset'ni yangilash kerak bo'ladi); matritsa (job nomi `test (books)` ko'rinishida o'zgaradi va majburiy check yo'qoladi); monolitni olib tashlash (v1.0.0 yo'li tekshirilmay qoladi).
+Oqibatlar: CI uzoqroq ishlaydi (monolit va ikki servis ketma-ket); gateway ConfigMap shablonning nusxasi, drift `scripts/check-config.sh` bilan ushlanadi; db StatefulSet ikki namespace'da takrorlanadi.
+
+## D-43 — Redis: kesh va umumiy tezlik cheklovi
+Sana: 2026-12-13 · Holat: Qabul qilingan · Muallif: Mirzohid
+
+Kontekst: D-31 da tezlik cheklovi har replikaning o'z fayl keshida edi, shuning uchun ikki replikada haqiqiy chegara ikki baravar bo'lardi. Mikroservislarda (D-41) har servis 2 replikada ishlaydi.
+Qaror: faqat mikroservis variantida kesh va tezlik cheklovi Redis'da (`redis:7-alpine`, parol, saqlash o'chirilgan, 64 MB, `allkeys-lru`). Klient `predis` (PHP kengaytmasi kerak emas, image o'zgarmaydi). Redis o'chsa ilova yiqilmasligi uchun `resilient` kesh drayveri: `redis` yoki `file`. Laravel'ning `failover` drayveri har amalda Redis'ni qayta urinadi; tezlik cheklovi bir so'rovda bir necha amal qiladi, Compose'da Redis o'chiq bo'lganda har so'rov ~5 s ketdi. Shuning uchun `App\Support\ResilientCacheStore`: Redis xato bergach 10 s (`REDIS_CIRCUIT_SECONDS`) chetlab o'tiladi, holat konteyner/pod ichidagi faylda. `/health` ga `checks.cache` qo'shildi (`ok`, `degraded`, `local`), u tayyorlikka ta'sir qilmaydi: readiness faqat bazaga bog'liq (D-19). Monolit o'zgarmadi.
+Muqobillar: Laravel `failover` drayveri o'zi (har so'rovda sekinlashadi, o'lchandi); Redis o'chganda 503 qaytarish (kitob va a'zo o'qish ishlamay qolardi); Redis Sentinel/Cluster (bitta kutubxona uchun ortiqcha).
+Oqibatlar: Redis o'chiq bo'lganda cheklov vaqtincha replika bo'yicha bo'ladi (D-31 dagidek), bir so'rov ~1 s sekinroq (timeout 1 s), circuit ochilgach sekinlashmaydi; Redis qayta ishga tushganda hisoblagichlar yo'qoladi (saqlash yo'q); `REDIS_PASSWORD` Secret'da (`openssl rand`), `.env.example` da `change-me`; Redis bitta replika (HA yo'q).
+
+## D-44 — A'zolar alohida servis (members)
+Sana: 2026-12-13 · Holat: Qabul qilingan · Muallif: Muhammadjon
+
+Kontekst: D-41 da a'zolar loans servisida qoldi, chunki berish a'zo qatorini qulflab (`FOR UPDATE`), bloklanganligini, limitni va takrorni bitta tranzaksiyada tekshirardi. Brifda a'zolarni alohida servisga ajratish kerak edi; imkonsiz bo'lsa, sababini yozish.
+Qaror: ajratish mumkin va bajarildi: `services/members` a'zolar jadvali, CRUD, bloklash va o'chirishga egalik qiladi. Qoidalar bunday saqlanadi:
+- Qulf: a'zo qatori boshqa servisda, shuning uchun loans berilmalar bazasida a'zo uchun PostgreSQL advisory qulfini oladi (tranzaksiya oxirigacha). Limit, takror, nusxa band qilish va yozish shu qulf ostida: bir a'zoning so'rovlari navbat bilan, boshqalarniki parallel.
+- Bloklash: a'zo holati har berishda qulf olingandan keyin members'dan o'qiladi (kesh yo'q). A'zo holatini loans o'zgartirmaydi, shuning uchun berishda a'zo tomonida kompensatsiya yo'q; nusxa band qilishdan oldin to'xtaydi.
+- O'chirish: berilmalar loans'da, shuning uchun ikki bosqich: a'zo `deleting` holatiga o'tadi (commit), so'ng loans'dan berish bilan bir xil qulf ostida hisob olinadi. Rad etilsa yoki xato bo'lsa, holat avvalgisiga qaytadi (kompensatsiya). Bu berish va o'chirish raqobatida yetim berilma qolishining oldini oladi.
+- FK `loans.member_id -> members` olib tashlandi (D-41 dagi `book_id` kabi); a'zo mavjudligi HTTP bilan tekshiriladi.
+- Gateway: `/api/v1/members/{id}/loans` va `/fines` loans'ga, qolgan `/api/v1/members...` members'ga boradi.
+Muqobillar: a'zo ma'lumotini loans'da nusxalash (sinxronlash va bloklash kechikishi bilan eskirgan holat xavfi); a'zoni loans bilan qoldirish (brifga zid); ikki fazali commit yoki saga/outbox (bitta kutubxona uchun ortiqcha).
+Oqibatlar: har berish uchun bitta qo'shimcha ichki HTTP chaqiruv (a'zo holati) va qulf ostida HTTP; members o'chiq bo'lsa berish 503 (a'zo kartochkasi esa loans'siz ishlaydi, `active_loans_count` null); o'chirish jarayoni uzilsa a'zo `deleting` holatida qolishi mumkin (qo'lda tuzatiladi); barcha servislar hamon bitta bazada; Compose'da migratsiyalar ketma-ket (books, members, loans).
+
+## D-45 — React veb-interfeysi
+Sana: 2026-12-13 · Holat: Qabul qilingan · Muallif: Muhammadjon
+
+Kontekst: API tayyor edi, unga faqat D-30 dagi bitta HTML sahifali konsol (Blade) bor edi. Qidiruv, sahifalash, formalar, a'zo kartochkasi va jarimalar uchun to'liq veb-interfeys kerak bo'ldi. Backend (monolit ham, mikroservislar ham) bir xil REST kontraktini beradi.
+Qaror: `frontend/` ichida alohida React ilovasi (React 19, TypeScript, Vite, React Router, TanStack Query), backend o'zgarmaydi. Brauzer faqat frontend originiga murojaat qiladi; production'da nginx `/api` va `/health` ni `API_UPSTREAM` ga proksilaydi (dev'da Vite shuni qiladi), shuning uchun backend'ga CORS qo'shilmadi. Alohida `docker-compose.frontend.yml`: backend'ning qaysi variantiga ulanishi `API_UPSTREAM` bilan tanlanadi, ikkala Compose loyihasiga tegmaydi. Image ko'p bosqichli: `build`, `test` (tur tekshiruvi, ESLint, Vitest) va root'siz nginx `production`. CI'da Node o'rnatilmaydi: `test` job'i `docker build --target test frontend` ni, `docker-build` job'i production image'ni tekshiradi; job nomlari o'zgarmadi (D-42). Token tashqi omborda (`sessionStorage`, "eslab qolish" belgilansa `localStorage`); 401 kelsa tozalanadi. API chegarasi daqiqasiga 60 so'rov bo'lgani uchun kesh 30 s, fokusda qayta so'rash yo'q, faqat tarmoq xatosi va 502/504 qayta uriniladi. CSS qo'lda yozilgan, UI kutubxonasi yo'q.
+Muqobillar: konsolni kengaytirish (Blade va bitta fayldagi JS, forma va holat boshqaruvi uchun qulay emas); Next.js yoki boshqa SSR (server va Node ish vaqti qo'shiladi, API allaqachon bor); backend'ga CORS qo'shib frontend'ni boshqa originda ishlatish (token va sozlama yuzasi kengayadi, nginx proksisi bunga hojat qoldirmaydi); frontend'ni Laravel image'iga qo'shish (ikki texnologiya bitta image'da, CI va build ajratilmaydi); UI kutubxonasi (bog'liqlik va CSP muammolari, ilova kichik).
+Oqibatlar: yangi texnologiya (Node/npm) qo'shildi, Dependabot `/frontend` ni ham kuzatadi (npm va docker); API tokeni umumiy bo'lgani uchun interfeysda foydalanuvchi va huquq tushunchasi yo'q (D-11); token brauzerda saqlanadi, `localStorage` XSS'ga ochiq, CSP bunga qarshi himoya; nginx faqat HTTP beradi, internetda TLS tugatuvchi kerak; a'zolar ro'yxatida qidiruv va umumiy jarimalar ro'yxati API'da yo'q, interfeys buni mijozda aylanib o'tadi (`docs/frontend.md`); Kubernetes uchun frontend manifesti yozilmadi; GitHub Actions'dagi yangi qadamlar mahalliy Docker'da tekshirildi, ammo Actions'da hali ishlamagan.

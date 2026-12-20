@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Flux Kutubxona">
+  <rect width="32" height="32" rx="7" fill="#2563eb"/>
+  <path d="M9 7.5h11a3 3 0 0 1 3 3V24H12a3 3 0 0 1-3-3V7.5z" fill="none" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M9 21a3 3 0 0 1 3-3h11" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+</svg>

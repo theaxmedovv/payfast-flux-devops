@@ -3,10 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\Loan;
-use App\Models\Member;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use RuntimeException;
 use Tests\Support\FakeBooks;
+use Tests\Support\FakeMembers;
+use Tests\Support\FakeServices;
 use Tests\TestCase;
 
 /**
@@ -19,16 +20,20 @@ class BooksServiceIntegrationTest extends TestCase
 
     private FakeBooks $books;
 
+    private FakeMembers $members;
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->books = FakeBooks::install();
+        $fake = FakeServices::install();
+        $this->books = $fake->books;
+        $this->members = $fake->members;
     }
 
     public function test_unknown_book_is_a_validation_error(): void
     {
-        $member = Member::factory()->create();
+        $member = $this->members->add();
 
         $this->api()->postJson('/api/v1/loans', ['book_id' => 999, 'member_id' => $member->id])
             ->assertStatus(422)
@@ -39,7 +44,7 @@ class BooksServiceIntegrationTest extends TestCase
 
     public function test_books_service_down_returns_503_and_creates_no_loan(): void
     {
-        $member = Member::factory()->create();
+        $member = $this->members->add();
         $book = $this->books->add(2);
         $this->books->down = true;
 
@@ -52,7 +57,7 @@ class BooksServiceIntegrationTest extends TestCase
 
     public function test_failed_loan_insert_releases_the_reserved_copy(): void
     {
-        $member = Member::factory()->create();
+        $member = $this->members->add();
         $book = $this->books->add(2);
 
         // band qilingandan keyin berilma yozilmaydi (masalan, baza xatosi): nusxa qaytarilishi kerak.
@@ -73,7 +78,7 @@ class BooksServiceIntegrationTest extends TestCase
 
     public function test_return_fails_with_503_and_keeps_loan_active_when_books_is_down(): void
     {
-        $member = Member::factory()->create();
+        $member = $this->members->add();
         $book = $this->books->add(1);
         $loanId = $this->api()->postJson('/api/v1/loans', ['book_id' => $book, 'member_id' => $member->id])
             ->assertCreated()->json('data.id');

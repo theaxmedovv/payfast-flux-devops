@@ -9,8 +9,8 @@ Fayl: `.github/workflows/ci.yml`. Ishga tushadi: `pull_request` va `main` ga `pu
 | Job | Vazifa | Yiqilsa |
 |---|---|---|
 | `secret-scan` | gitleaks CLI butun git tarixida (`.gitleaks.toml`) | PR birlashtirilmaydi |
-| `test` | PostgreSQL 16 servisi, PHP 8.3, Pint (`--test`), `php artisan test`, JUnit artifact | PR birlashtirilmaydi |
-| `docker-build` | `production` target build, imidj tekshiruvi (root emas, `.env` va `tests` yo'q), artifact; faqat `main` ga push'da GHCR'ga yuklanadi | PR birlashtirilmaydi |
+| `test` | PostgreSQL 16 servisi, PHP 8.3, Pint (`--test`), `php artisan test`, JUnit artifact; frontend: `docker build --target test frontend` (tur tekshiruvi, build, ESLint, Vitest; Node o'rnatilmaydi) | PR birlashtirilmaydi |
+| `docker-build` | `production` target build, imidj tekshiruvi (root emas, `.env` va `tests` yo'q), artifact; frontend imidji: root emas, SPA yo'llari, API proksisi (upstream yo'q bo'lsa 502); faqat `main` ga push'da GHCR'ga yuklanadi | PR birlashtirilmaydi |
 | `k8s-kind` | imidjni artifact'dan oladi, kubeconform, kind klaster, tasodifiy Secret, migratsiya Job, rollout, 3 ta tayyor replika, smoke test | PR birlashtirilmaydi |
 
 `release.yml`: `v*.*.*` tegi push qilinganda imidj `ghcr.io/<owner>/<repo>:<versiya>` bilan yuklanadi va `gh release create --generate-notes` bilan Release yaratiladi.
@@ -105,6 +105,6 @@ cAdvisor Compose'da ishlaydi (`docker compose up`), konteyner CPU/xotira ko'rsat
 | Cheklov | Izoh |
 |---|---|
 | Imidj hajmi 191 MB | maqsad 150 MB dan katta, D-16 |
-| Tezlik cheklovi replika bo'yicha | har replikaning o'z fayl keshi; umumiy cheklov uchun Redis kerak |
+| Tezlik cheklovi (monolit) replika bo'yicha | har replikaning o'z fayl keshi; mikroservislarda Redis bilan umumiy (D-43) |
 | Bitta node'li kind | node uzilishi sinalmagan |
 | Baza o'chiq bo'lganda `/health` va API ~4 s da 503 | B-05 qisman tuzatilgan, qolgan 4 s sababi ajratilmagan; `docs/bugs.md` |

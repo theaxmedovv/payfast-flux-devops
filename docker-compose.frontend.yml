@@ -1,0 +1,30 @@
+# React veb-interfeysi (D-45). Backend'dan mustaqil: monolit yoki mikroservislar bilan ishlaydi.
+#
+#   Monolit (docker compose up) bilan; manzil NGINX_PORT (.env, standart 8080) bo'yicha o'zi olinadi:
+#     docker compose -f docker-compose.frontend.yml up -d --build
+#   Mikroservislar (docker-compose.microservices.yml, gateway :18090) bilan:
+#     API_UPSTREAM=http://host.docker.internal:18090 docker compose -f docker-compose.frontend.yml up -d --build
+#   PowerShell'da:
+#     $env:API_UPSTREAM = "http://host.docker.internal:18090"; docker compose -f docker-compose.frontend.yml up -d --build
+#
+# API_UPSTREAM oxirida "/" bo'lmasin (aks holda nginx ishga tushmaydi: docs/frontend.md).
+# Oyna: http://localhost:3000 (FRONTEND_PORT). Kirish uchun backend'dagi API_TOKEN kerak.
+name: flux-ui
+
+services:
+  web:
+    build:
+      context: frontend
+      target: production
+    image: flux-frontend:local
+    ports:
+      - "${FRONTEND_PORT:-3000}:8080"
+    environment:
+      API_UPSTREAM: ${API_UPSTREAM:-http://host.docker.internal:${NGINX_PORT:-8080}}
+    # Linux'da host.docker.internal standart emas; Docker Desktop'da bu qator zararsiz.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped

@@ -5,8 +5,48 @@ updates:
     schedule: { interval: weekly }
     open-pull-requests-limit: 5
     labels: [dependencies]
+  - package-ecosystem: composer
+    directory: /services/books
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+    labels: [dependencies]
+  - package-ecosystem: composer
+    directory: /services/members
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+    labels: [dependencies]
+  - package-ecosystem: composer
+    directory: /services/loans
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+    labels: [dependencies]
   - package-ecosystem: docker
     directory: /
+    schedule: { interval: weekly }
+    labels: [dependencies]
+  - package-ecosystem: docker
+    directory: /services/books
+    schedule: { interval: weekly }
+    labels: [dependencies]
+  - package-ecosystem: docker
+    directory: /services/members
+    schedule: { interval: weekly }
+    labels: [dependencies]
+  - package-ecosystem: docker
+    directory: /services/loans
+    schedule: { interval: weekly }
+    labels: [dependencies]
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+    labels: [dependencies]
+    # Kichik yangilanishlar bitta PR'ga yig'iladi: React ekotizimida PR ko'payib ketmasin.
+    groups:
+      npm-minor-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: docker
+    directory: /frontend
     schedule: { interval: weekly }
     labels: [dependencies]
   - package-ecosystem: github-actions
