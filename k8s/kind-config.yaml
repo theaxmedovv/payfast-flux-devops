@@ -6,3 +6,7 @@ nodes:
       - containerPort: 30080
         hostPort: 8080
         protocol: TCP
+      # Mikroservis varianti (k8s/ms/overlays/local): http://localhost:8082
+      - containerPort: 30081
+        hostPort: 8082
+        protocol: TCP
