@@ -1,0 +1,31 @@
+# Ommaviy kirish. Ichki endpointlar (/api/v1/internal) bu Service orqali yopiq.
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway
+  namespace: library-ms
+  labels:
+    app.kubernetes.io/name: gateway
+spec:
+  selector:
+    app.kubernetes.io/name: gateway
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+# Servislar orasidagi ichki chaqiruvlar uchun (8081). Alohida Service: local overlay NodePort'i uni tashqariga chiqarmasin.
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway-internal
+  namespace: library-ms
+  labels:
+    app.kubernetes.io/name: gateway
+spec:
+  selector:
+    app.kubernetes.io/name: gateway
+  ports:
+    - name: internal
+      port: 8081
+      targetPort: internal

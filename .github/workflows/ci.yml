@@ -29,7 +29,8 @@ jobs:
           docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.24.3 \
             detect --source /repo --config /repo/.gitleaks.toml --redact --verbose
 
-  # 2. Lint va testlar haqiqiy PostgreSQL 16 bilan.
+  # 2. Lint va testlar haqiqiy PostgreSQL 16 bilan: monolit, so'ng books va loans servislari ketma-ket
+  # (ular bitta library_test bazasidan foydalanadi, har test sinfi bazani o'zi yangilaydi).
   test:
     needs: secret-scan
     runs-on: ubuntu-latest
@@ -68,7 +69,7 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: ${{ steps.composer-cache.outputs.dir }}
-          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock', 'services/*/composer.lock') }}
           restore-keys: composer-${{ runner.os }}-
       - run: composer validate --strict
       - run: composer install --no-interaction --prefer-dist --no-progress
@@ -80,6 +81,20 @@ jobs:
         run: vendor/bin/pint --test
       - name: Testlar
         run: php artisan test --log-junit junit.xml
+      - name: books servisi (composer, Pint, testlar)
+        working-directory: services/books
+        run: |
+          composer validate --strict
+          composer install --no-interaction --prefer-dist --no-progress
+          vendor/bin/pint --test
+          php artisan test --log-junit junit.xml
+      - name: loans servisi (composer, Pint, testlar)
+        working-directory: services/loans
+        run: |
+          composer validate --strict
+          composer install --no-interaction --prefer-dist --no-progress
+          vendor/bin/pint --test
+          php artisan test --log-junit junit.xml
       - name: JUnit hisoboti
         if: always()
         uses: actions/upload-artifact@v7
@@ -87,42 +102,94 @@ jobs:
           name: junit
           path: junit.xml
           if-no-files-found: warn
+      - name: JUnit hisoboti (books)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: junit-books
+          path: services/books/junit.xml
+          if-no-files-found: warn
+      - name: JUnit hisoboti (loans)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: junit-loans
+          path: services/loans/junit.xml
+          if-no-files-found: warn
 
-  # 3. Image build. main'ga push bo'lganda GHCR'ga :<sha> tegi bilan yuklanadi.
+  # 3. Image build: monolit va ikki servis (books, loans). main'ga push bo'lganda GHCR'ga :<sha> tegi bilan yuklanadi.
   docker-build:
     needs: test
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     permissions:
       contents: read
       packages: write
     steps:
       - uses: actions/checkout@v7
-      - name: Image nomi (kichik harflarda)
+      - name: Image nomlari (kichik harflarda)
         run: |
-          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+          {
+            echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}"
+            echo "IMAGE_BOOKS=ghcr.io/${GITHUB_REPOSITORY,,}-books"
+            echo "IMAGE_LOANS=ghcr.io/${GITHUB_REPOSITORY,,}-loans"
+          } >> "$GITHUB_ENV"
       - uses: docker/setup-buildx-action@v4
-      - name: Build (production)
+      - name: Build monolit (production)
         uses: docker/build-push-action@v6
         with:
           context: .
           target: production
           tags: ${{ env.IMAGE }}:${{ github.sha }}
           outputs: type=docker,dest=${{ runner.temp }}/image.tar
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-      - name: Image tekshiruvi (root emas, .env yo'q)
+          cache-from: type=gha,scope=monolith
+          cache-to: type=gha,mode=max,scope=monolith
+      - name: Build books (production)
+        uses: docker/build-push-action@v6
+        with:
+          context: services/books
+          target: production
+          tags: ${{ env.IMAGE_BOOKS }}:${{ github.sha }}
+          outputs: type=docker,dest=${{ runner.temp }}/image-books.tar
+          cache-from: type=gha,scope=books
+          cache-to: type=gha,mode=max,scope=books
+      - name: Build loans (production)
+        uses: docker/build-push-action@v6
+        with:
+          context: services/loans
+          target: production
+          tags: ${{ env.IMAGE_LOANS }}:${{ github.sha }}
+          outputs: type=docker,dest=${{ runner.temp }}/image-loans.tar
+          cache-from: type=gha,scope=loans
+          cache-to: type=gha,mode=max,scope=loans
+      - name: Image tekshiruvi (root emas, .env va tests yo'q)
         run: |
-          docker load --input "$RUNNER_TEMP/image.tar"
-          user="$(docker run --rm --entrypoint id "$IMAGE:$GITHUB_SHA" -u)"
-          echo "foydalanuvchi uid=$user"
-          test "$user" != "0"
-          docker run --rm --entrypoint sh "$IMAGE:$GITHUB_SHA" -c 'test ! -e .env && test ! -d tests'
-      - name: Image artifact
+          for pair in "image.tar:$IMAGE" "image-books.tar:$IMAGE_BOOKS" "image-loans.tar:$IMAGE_LOANS"; do
+            tar_file="${pair%%:*}"
+            name="${pair#*:}"
+            docker load --input "$RUNNER_TEMP/$tar_file"
+            user="$(docker run --rm --entrypoint id "$name:$GITHUB_SHA" -u)"
+            echo "$name foydalanuvchi uid=$user"
+            test "$user" != "0"
+            docker run --rm --entrypoint sh "$name:$GITHUB_SHA" -c 'test ! -e .env && test ! -d tests'
+          done
+      - name: Image artifact (monolit)
         uses: actions/upload-artifact@v7
         with:
           name: image
           path: ${{ runner.temp }}/image.tar
+          retention-days: 3
+      - name: Image artifact (books)
+        uses: actions/upload-artifact@v7
+        with:
+          name: image-books
+          path: ${{ runner.temp }}/image-books.tar
+          retention-days: 3
+      - name: Image artifact (loans)
+        uses: actions/upload-artifact@v7
+        with:
+          name: image-loans
+          path: ${{ runner.temp }}/image-loans.tar
           retention-days: 3
       - name: GHCR'ga kirish (faqat main'ga push)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -133,51 +200,74 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: GHCR'ga yuklash (faqat main'ga push)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: docker push "$IMAGE:$GITHUB_SHA"
+        run: |
+          docker push "$IMAGE:$GITHUB_SHA"
+          docker push "$IMAGE_BOOKS:$GITHUB_SHA"
+          docker push "$IMAGE_LOANS:$GITHUB_SHA"
 
-  # 4. Manifest sxemasi va kind klasterida haqiqiy deploy bilan smoke test.
+  # 4. Manifest sxemasi va kind klasterida haqiqiy deploy: monolit (namespace library)
+  # va mikroservislar (namespace library-ms), ikkalasida ham smoke test.
   k8s-kind:
     needs: docker-build
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v4
         with:
           name: image
           path: ${{ runner.temp }}
-      - name: Image'ni yuklash va ci-<sha> tegi
+      - uses: actions/download-artifact@v4
+        with:
+          name: image-books
+          path: ${{ runner.temp }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: image-loans
+          path: ${{ runner.temp }}
+      - name: Image'larni yuklash va ci-<sha> teglari
         run: |
+          repo="${GITHUB_REPOSITORY,,}"
           docker load --input "$RUNNER_TEMP/image.tar"
-          docker tag "ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_SHA" "flux-library:ci-$GITHUB_SHA"
-      - name: Overlay'dagi tegni ci-<sha> ga almashtirish
+          docker load --input "$RUNNER_TEMP/image-books.tar"
+          docker load --input "$RUNNER_TEMP/image-loans.tar"
+          docker tag "ghcr.io/$repo:$GITHUB_SHA" "flux-library:ci-$GITHUB_SHA"
+          docker tag "ghcr.io/$repo-books:$GITHUB_SHA" "flux-books:ci-$GITHUB_SHA"
+          docker tag "ghcr.io/$repo-loans:$GITHUB_SHA" "flux-loans:ci-$GITHUB_SHA"
+      - name: Overlay'lardagi teglarni ci-<sha> ga almashtirish
         run: |
-          sed -i "s|newTag: .*|newTag: ci-${GITHUB_SHA}|" k8s/overlays/ci/kustomization.yaml
+          sed -i "s|newTag: .*|newTag: ci-${GITHUB_SHA}|" k8s/overlays/ci/kustomization.yaml k8s/ms/overlays/ci/kustomization.yaml
       - name: Manifest sxemasi (kubeconform)
         run: |
-          kubectl kustomize k8s/overlays/ci \
-            | docker run --rm -i ghcr.io/yannh/kubeconform:v0.6.7 -strict -summary -ignore-missing-schemas -
+          for overlay in k8s/overlays/ci k8s/ms/overlays/ci; do
+            kubectl kustomize "$overlay" \
+              | docker run --rm -i ghcr.io/yannh/kubeconform:v0.6.7 -strict -summary -ignore-missing-schemas -
+          done
       - uses: helm/kind-action@v1
         with:
           cluster_name: flux
-      - name: Image'ni klasterga yuklash
-        run: kind load docker-image "flux-library:ci-$GITHUB_SHA" --name flux
+      - name: Image'larni klasterga yuklash
+        run: |
+          kind load docker-image "flux-library:ci-$GITHUB_SHA" "flux-books:ci-$GITHUB_SHA" "flux-loans:ci-$GITHUB_SHA" --name flux
       - name: Namespace va tasodifiy sirlar (repoda Secret fayli yo'q)
         run: |
-          kubectl apply -f k8s/base/namespace.yaml
-          kubectl -n library create secret generic library-secrets \
-            --from-literal=DB_USERNAME=library \
-            --from-literal=DB_PASSWORD="$(openssl rand -hex 16)" \
-            --from-literal=APP_KEY="base64:$(openssl rand -base64 32)" \
-            --from-literal=API_TOKEN="$(openssl rand -hex 24)"
-      - name: Deploy
+          kubectl apply -f k8s/base/namespace.yaml -f k8s/ms/base/namespace.yaml
+          for ns in library library-ms; do
+            kubectl -n "$ns" create secret generic library-secrets \
+              --from-literal=DB_USERNAME=library \
+              --from-literal=DB_PASSWORD="$(openssl rand -hex 16)" \
+              --from-literal=APP_KEY="base64:$(openssl rand -base64 32)" \
+              --from-literal=API_TOKEN="$(openssl rand -hex 24)" \
+              --from-literal=REDIS_PASSWORD="$(openssl rand -hex 16)"
+          done
+      - name: Deploy (monolit)
         run: kubectl apply -k k8s/overlays/ci
-      - name: Migratsiya va rollout
+      - name: Migratsiya va rollout (monolit)
         run: |
           kubectl -n library wait --for=condition=complete job/library-migrate --timeout=180s
           kubectl -n library rollout status deployment/library-app --timeout=180s
           test "$(kubectl -n library get deployment library-app -o jsonpath='{.status.readyReplicas}')" = "3"
-      - name: Smoke test (/health va kitob yaratish)
+      - name: "Smoke test (monolit: /health va kitob yaratish)"
         run: |
           kubectl -n library port-forward svc/library-app 8080:80 &
           sleep 3
@@ -186,10 +276,27 @@ jobs:
           curl -fsS -X POST http://localhost:8080/api/v1/books \
             -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
             -d '{"isbn":"978-0-13-235088-4","title":"Clean Code","author":"Robert C. Martin","published_year":2008,"total_copies":2}'
+      - name: Deploy (mikroservislar)
+        run: kubectl apply -k k8s/ms/overlays/ci
+      - name: Migratsiya va rollout (mikroservislar)
+        run: |
+          kubectl -n library-ms wait --for=condition=complete job/books-migrate job/loans-migrate --timeout=180s
+          kubectl -n library-ms rollout status deployment/redis --timeout=180s
+          for d in books loans gateway; do
+            kubectl -n library-ms rollout status "deployment/$d" --timeout=180s
+            test "$(kubectl -n library-ms get deployment "$d" -o jsonpath='{.status.readyReplicas}')" = "2"
+          done
+      - name: "Smoke test (mikroservislar: gateway orqali berish va qaytarish)"
+        run: scripts/smoke-ms.sh
+      - name: "Redis (mikroservislar: umumiy tezlik cheklovi va Redis o'chganda ishlash)"
+        run: scripts/redis-ms.sh
       - name: Diagnostika (yiqilganda)
         if: failure()
         run: |
           kubectl get pods -A
           kubectl -n library describe pods
+          kubectl -n library-ms describe pods
           kubectl -n library logs -l app.kubernetes.io/name=library-app --all-containers --tail=100 || true
           kubectl -n library logs job/library-migrate --tail=100 || true
+          for n in redis books loans gateway; do kubectl -n library-ms logs -l app.kubernetes.io/name=$n --all-containers --tail=100 || true; done
+          for j in books-migrate loans-migrate; do kubectl -n library-ms logs job/$j --tail=100 || true; done

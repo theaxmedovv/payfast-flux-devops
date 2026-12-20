@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: books
+  namespace: library-ms
+  labels:
+    app.kubernetes.io/name: books
+spec:
+  selector:
+    app.kubernetes.io/name: books
+  ports:
+    - name: fpm
+      port: 9000
+      targetPort: fpm

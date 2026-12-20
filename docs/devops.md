@@ -105,6 +105,6 @@ cAdvisor Compose'da ishlaydi (`docker compose up`), konteyner CPU/xotira ko'rsat
 | Cheklov | Izoh |
 |---|---|
 | Imidj hajmi 191 MB | maqsad 150 MB dan katta, D-16 |
-| Tezlik cheklovi replika bo'yicha | har replikaning o'z fayl keshi; umumiy cheklov uchun Redis kerak |
+| Tezlik cheklovi (monolit) replika bo'yicha | har replikaning o'z fayl keshi; mikroservislarda Redis bilan umumiy (D-43) |
 | Bitta node'li kind | node uzilishi sinalmagan |
 | Baza o'chiq bo'lganda `/health` va API ~4 s da 503 | B-05 qisman tuzatilgan, qolgan 4 s sababi ajratilmagan; `docs/bugs.md` |
