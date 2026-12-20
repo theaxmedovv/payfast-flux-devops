@@ -31,7 +31,8 @@ class IssueLoanRequest extends FormRequest
                     }
                 },
             ],
-            'member_id' => ['required', 'integer', 'min:1', 'max:9223372036854775807', 'exists:members,id'],
+            // A'zo mavjudligi members servisidan LoanService ichida tekshiriladi (D-44).
+            'member_id' => ['required', 'integer', 'min:1', 'max:9223372036854775807'],
         ];
     }
 }

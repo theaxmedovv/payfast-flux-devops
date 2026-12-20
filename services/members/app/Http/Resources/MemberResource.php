@@ -23,7 +23,11 @@ class MemberResource extends JsonResource
             'email' => $this->email,
             'phone' => $this->phone,
             'status' => $this->status,
-            'active_loans_count' => $this->whenCounted('loans'),
+            // loans servisidan keladi; show'da bo'ladi, loans javob bermasa null (D-44).
+            'active_loans_count' => $this->when(
+                array_key_exists('active_loans_count', $this->resource->getAttributes()),
+                fn () => $this->resource->getAttribute('active_loans_count'),
+            ),
             'created_at' => Timestamps::utc($this->created_at),
             'updated_at' => Timestamps::utc($this->updated_at),
         ];

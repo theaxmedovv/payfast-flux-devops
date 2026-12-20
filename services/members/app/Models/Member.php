@@ -6,7 +6,6 @@ use Database\Factories\MemberFactory;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 class Member extends Model
@@ -17,6 +16,9 @@ class Member extends Model
     public const STATUS_ACTIVE = 'active';
 
     public const STATUS_BLOCKED = 'blocked';
+
+    /** O'chirish jarayonida (D-44): yangi berilma berilmaydi. Faqat MemberService qo'yadi. */
+    public const STATUS_DELETING = 'deleting';
 
     protected $fillable = [
         'full_name',
@@ -44,13 +46,5 @@ class Member extends Model
     public function isBlocked(): bool
     {
         return $this->status === self::STATUS_BLOCKED;
-    }
-
-    /**
-     * @return HasMany<Loan, $this>
-     */
-    public function loans(): HasMany
-    {
-        return $this->hasMany(Loan::class);
     }
 }

@@ -105,6 +105,16 @@ return [
             ],
         ],
 
+        // Redis o'chsa so'rovlar yiqilmaydi va sekinlashmaydi: kesh va tezlik cheklovi fayl keshiga o'tadi,
+        // Redis REDIS_CIRCUIT_SECONDS davomida chetlab o'tiladi (D-43).
+        'resilient' => [
+            'driver' => 'resilient',
+            'stores' => [
+                'redis',
+                'file',
+            ],
+        ],
+
     ],
 
     /*
@@ -117,6 +127,9 @@ return [
     | that reason, you may prefix every cache key to avoid collisions.
     |
     */
+
+    // Redis xato bergach necha soniya chetlab o'tiladi (App\Support\ResilientCacheStore).
+    'circuit_seconds' => (int) env('REDIS_CIRCUIT_SECONDS', 10),
 
     'prefix' => env('CACHE_PREFIX', Str::slug((string) env('APP_NAME', 'laravel')).'-cache-'),
 

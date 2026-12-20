@@ -1,0 +1,128 @@
+# gateway/default.conf.template bilan bir xil (scripts/check-config.sh solishtiradi).
+# Pod'da PHP-FPM yo'q: BOOKS_FPM_HOST, MEMBERS_FPM_HOST va LOANS_FPM_HOST Service nomlari (books, members, loans).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: library-gateway
+  namespace: library-ms
+data:
+  default.conf.template: |
+    # Gateway: uch PHP-FPM servisini (books, members, loans) bitta manzil ostida birlashtiradi (D-41, D-44).
+    # Nginx konteynerida ilova kodi yo'q: so'rov tegishli servisdagi index.php ga uzatiladi.
+    # Compose'da BOOKS_FPM_HOST=books, MEMBERS_FPM_HOST=members, LOANS_FPM_HOST=loans.
+
+    # Ommaviy port (80): mijozlar uchun. /api/v1/internal bu yerda yopiq.
+    server {
+        listen 80;
+        server_name _;
+
+        client_max_body_size 1m;
+        server_tokens off;
+
+        # Liveness servislarga va bazaga tegmaydi (D-38).
+        location = /health/live {
+            default_type application/json;
+            return 200 '{"status":"ok"}';
+        }
+
+        # Ichki endpointlar faqat servislar orasida (8081 port).
+        location ^~ /api/v1/internal/ {
+            default_type application/json;
+            return 404 '{"error":{"code":"NOT_FOUND","message":"Resurs topilmadi","details":{}}}';
+        }
+
+        # members servisi holati (alohida): /health loans servisiga boradi.
+        location = /health/members {
+            include fastcgi_params;
+            fastcgi_param SCRIPT_FILENAME /var/www/html/public/index.php;
+            fastcgi_param SCRIPT_NAME /index.php;
+            fastcgi_param REQUEST_URI /health;
+            fastcgi_param DOCUMENT_ROOT /var/www/html/public;
+            fastcgi_pass ${MEMBERS_FPM_HOST}:9000;
+            fastcgi_read_timeout 30s;
+        }
+
+        # books servisi holati (alohida): /health loans servisiga boradi.
+        location = /health/books {
+            include fastcgi_params;
+            fastcgi_param SCRIPT_FILENAME /var/www/html/public/index.php;
+            fastcgi_param SCRIPT_NAME /index.php;
+            fastcgi_param REQUEST_URI /health;
+            fastcgi_param DOCUMENT_ROOT /var/www/html/public;
+            fastcgi_pass ${BOOKS_FPM_HOST}:9000;
+            fastcgi_read_timeout 30s;
+        }
+
+        location ~ ^/api/v1/books(/|$) {
+            include fastcgi_params;
+            fastcgi_param SCRIPT_FILENAME /var/www/html/public/index.php;
+            fastcgi_param SCRIPT_NAME /index.php;
+            fastcgi_param DOCUMENT_ROOT /var/www/html/public;
+            fastcgi_pass ${BOOKS_FPM_HOST}:9000;
+            fastcgi_read_timeout 30s;
+        }
+
+        # A'zoning berilmalari va jarimalari berilmalar bazasida: loans servisi (members'dan oldin turishi shart).
+        location ~ ^/api/v1/members/[0-9]+/(loans|fines)(/|$) {
+            include fastcgi_params;
+            fastcgi_param SCRIPT_FILENAME /var/www/html/public/index.php;
+            fastcgi_param SCRIPT_NAME /index.php;
+            fastcgi_param DOCUMENT_ROOT /var/www/html/public;
+            fastcgi_pass ${LOANS_FPM_HOST}:9000;
+            fastcgi_read_timeout 30s;
+        }
+
+        location ~ ^/api/v1/members(/|$) {
+            include fastcgi_params;
+            fastcgi_param SCRIPT_FILENAME /var/www/html/public/index.php;
+            fastcgi_param SCRIPT_NAME /index.php;
+            fastcgi_param DOCUMENT_ROOT /var/www/html/public;
+            fastcgi_pass ${MEMBERS_FPM_HOST}:9000;
+            fastcgi_read_timeout 30s;
+        }
+
+        # Qolgani (konsol, /health, berilmalar, jarimalar, 404) loans servisida.
+        location / {
+            include fastcgi_params;
+            fastcgi_param SCRIPT_FILENAME /var/www/html/public/index.php;
+            fastcgi_param SCRIPT_NAME /index.php;
+            fastcgi_param DOCUMENT_ROOT /var/www/html/public;
+            fastcgi_pass ${LOANS_FPM_HOST}:9000;
+            fastcgi_read_timeout 30s;
+        }
+    }
+
+    # Ichki port (8081): faqat backend tarmog'ida, tashqariga chiqarilmaydi.
+    server {
+        listen 8081;
+        server_name _;
+
+        server_tokens off;
+
+        location ~ ^/api/v1/(internal/)?books(/|$) {
+            include fastcgi_params;
+            fastcgi_param SCRIPT_FILENAME /var/www/html/public/index.php;
+            fastcgi_param SCRIPT_NAME /index.php;
+            fastcgi_param DOCUMENT_ROOT /var/www/html/public;
+            fastcgi_pass ${BOOKS_FPM_HOST}:9000;
+            fastcgi_read_timeout 10s;
+        }
+
+        location ^~ /api/v1/internal/members/ {
+            include fastcgi_params;
+            fastcgi_param SCRIPT_FILENAME /var/www/html/public/index.php;
+            fastcgi_param SCRIPT_NAME /index.php;
+            fastcgi_param DOCUMENT_ROOT /var/www/html/public;
+            fastcgi_pass ${MEMBERS_FPM_HOST}:9000;
+            fastcgi_read_timeout 10s;
+        }
+
+        location ^~ /api/v1/internal/loans/ {
+            include fastcgi_params;
+            fastcgi_param SCRIPT_FILENAME /var/www/html/public/index.php;
+            fastcgi_param SCRIPT_NAME /index.php;
+            fastcgi_param DOCUMENT_ROOT /var/www/html/public;
+            fastcgi_pass ${LOANS_FPM_HOST}:9000;
+            fastcgi_read_timeout 10s;
+        }
+    }

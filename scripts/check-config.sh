@@ -3,6 +3,7 @@
 #   1) nginx /health/live ni PHP-FPM siz o'zi javoblaydi (Compose shabloni va Kubernetes ConfigMap'da).
 #   2) php-fpm konteynerida preStop bor, va u nginx'nikidan uzoqroq.
 #   3) app podida va Compose app servisida DNS timeout/attempts qisqartirilgan.
+#   4) mikroservislar (books, members, loans, gateway) uchun xuddi shunday, gateway ConfigMap shablon bilan mos.
 set -eu
 cd "$(dirname "$0")/.."
 fail=0
@@ -29,5 +30,28 @@ check "preStop: nginx va php-fpm ikkalasida bor (nginx=${nginx_s:-yoq}, php-fpm=
 if [ -n "$nginx_s" ] && [ -n "$fpm_s" ]; then
     check "preStop: php-fpm (${fpm_s} s) nginx'dan (${nginx_s} s) uzoq" test "$fpm_s" -gt "$nginx_s"
 fi
+
+
+# Mikroservislar (D-41, D-42): gateway shabloni, DNS va preStop.
+check "Gateway: location = /health/live" has gateway/default.conf.template 'location = /health/live'
+check "Gateway: /api/v1/internal ommaviy portda yopiq" has gateway/default.conf.template 'location ^~ /api/v1/internal/'
+check "Compose ms: dns_opt timeout:1" has docker-compose.microservices.yml 'dns_opt: \["timeout:1", "attempts:1"\]'
+
+# Kubernetes gateway ConfigMap gateway/default.conf.template bilan bir xil bo'lishi kerak (4 bo'sh joy chekinish olib tashlanadi).
+cm_body="$(sed -n '/^  default.conf.template: |$/,$p' k8s/ms/base/gateway-configmap.yaml | sed '1d; s/^    //')"
+check "Kubernetes gateway ConfigMap shablon bilan bir xil" test "$cm_body" = "$(cat gateway/default.conf.template)"
+
+for svc in books members loans; do
+    f="k8s/ms/base/$svc-deployment.yaml"
+    check "Kubernetes $svc: dnsConfig timeout" has "$f" 'name: timeout, value: "1"'
+    check "Kubernetes $svc: dnsConfig attempts" has "$f" 'name: attempts, value: "1"'
+    check "Kubernetes $svc: php-fpm preStop sleep" has "$f" 'command: \["sleep", "[0-9]*"\]'
+done
+check "Kubernetes gateway: preStop sleep" has k8s/ms/base/gateway-deployment.yaml 'command: \["sleep", "[0-9]*"\]'
+
+# Redis (D-43): parol bilan, sir ConfigMap'da emas.
+check "Compose ms: Redis parol bilan" has docker-compose.microservices.yml '"--requirepass"'
+check "Kubernetes redis: parol Secret'dan" has k8s/ms/base/redis-deployment.yaml 'secretKeyRef: { name: library-secrets, key: REDIS_PASSWORD }'
+check "Kubernetes: ConfigMap'da REDIS_PASSWORD yo'q" test -z "$(grep -n 'REDIS_PASSWORD' k8s/ms/base/configmap.yaml || true)"
 
 exit "$fail"

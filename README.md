@@ -50,7 +50,7 @@ curl.exe http://localhost:8080/health
 
 ## Mikroservis varianti
 
-Monolit bilan bir qatorda ikki servisli variant bor: `books` va `loans`, bitta gateway orqali (D-41, [docs/microservices.md](docs/microservices.md)). Alohida Compose loyihasi, porti (18090) va bazasi bor, monolit steki bilan to'qnashmaydi:
+Monolit bilan bir qatorda uch servisli variant bor: `books`, `members` va `loans`, bitta gateway orqali (D-41, D-44, [docs/microservices.md](docs/microservices.md)). Alohida Compose loyihasi, porti (18090) va bazasi bor, monolit steki bilan to'qnashmaydi:
 
 ```bash
 docker compose -f docker-compose.microservices.yml up -d --build
@@ -196,11 +196,11 @@ Mahalliy tekshiruv: `docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v
 | [SECURITY.md](SECURITY.md) | Zaiflik haqida xabar berish, sirlar siyosati, ma'lum cheklovlar |
 | [CHANGELOG.md](CHANGELOG.md) | Versiyalar bo'yicha o'zgarishlar |
 | [docs/report.md](docs/report.md) | Yakuniy hisobot va auditor checklist |
-| [docs/decisions.md](docs/decisions.md) | Arxitektura qarorlari (D-01..D-41) |
+| [docs/decisions.md](docs/decisions.md) | Arxitektura qarorlari (D-01..D-44) |
 | [docs/experiments.md](docs/experiments.md) | E1-E6 sinov natijalari |
 | [docs/bugs.md](docs/bugs.md) | Bug jurnali |
 | [docs/devops.md](docs/devops.md) | Konveyer, deploy, kuzatuv |
-| [docs/microservices.md](docs/microservices.md) | Mikroservis varianti (books va loans), natijalar va cheklovlar |
+| [docs/microservices.md](docs/microservices.md) | Mikroservis varianti (books, members, loans), Redis, natijalar va cheklovlar |
 | [docs/team-charter.md](docs/team-charter.md), [docs/access.md](docs/access.md), [docs/meetings.md](docs/meetings.md) | Jamoa, kirish huquqlari, uchrashuvlar |
 | [docs/review-checklist.md](docs/review-checklist.md) | Review checklist |
 
